@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from uuid import UUID
 
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -46,8 +47,14 @@ class PgUserSettingsGateway:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    async def save(self, settings: UserSettingsData) -> None:
+    async def create(self, settings: UserSettingsData) -> None:
         await self.db_session.execute(insert(UserSettingsRow).values(**asdict(settings)))
+
+    async def get_by_user_id(self, user_id: UUID) -> UserSettingsData | None:
+        row = await self.db_session.get(UserSettingsRow, user_id)
+        if row is None:
+            return None
+        return UserSettingsData(user_id=row.user_id, generate_report=row.generate_report, report_time=row.report_time)
 
     async def update(self, changes: UserSettingsUpdateData) -> UserSettingsData | None:
         values = {}

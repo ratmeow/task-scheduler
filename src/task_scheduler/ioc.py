@@ -11,6 +11,7 @@ from sqlalchemy.orm import registry
 from task_scheduler.application.interactors import (
     CreateTaskInteractor,
     DeleteTaskInteractor,
+    GetUserSettingsInteractor,
     ListTaskInteractor,
     LoginUserInteractor,
     RegisterUserInteractor,
@@ -120,6 +121,7 @@ class AppProvider(Provider):
         return CeleryEmailPublisher(celery=celery)
 
     register_user = provide(RegisterUserInteractor, scope=Scope.REQUEST)
+    get_user_settings = provide(GetUserSettingsInteractor, scope=Scope.REQUEST)
     update_user_settings = provide(UpdateUserSettingsInteractor, scope=Scope.REQUEST)
     login_user = provide(LoginUserInteractor, scope=Scope.REQUEST)
     create_task = provide(CreateTaskInteractor, scope=Scope.REQUEST)

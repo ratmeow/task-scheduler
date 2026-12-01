@@ -45,7 +45,7 @@ class RegisterUserInteractor:
         )
 
         await self.user_gateway.save(user=user)
-        await self.settings_gateway.save(
+        await self.settings_gateway.create(
             settings=UserSettingsData(user_id=user.id, generate_report=True, report_time=time(23, 59)),
         )
         await self.db_session.commit()
@@ -56,6 +56,17 @@ class RegisterUserInteractor:
         pattern = r"^[A-Za-z\d!@#$%^&*_]{8,}$"
         has_required_char = bool(re.search(r"[\d!@#$%^&*_]", password))
         return bool(re.fullmatch(pattern, password)) and has_required_char
+
+
+class GetUserSettingsInteractor:
+    def __init__(self, settings_gateway: UserSettingsGateway):
+        self.settings_gateway = settings_gateway
+
+    async def __call__(self, user_id: uuid.UUID) -> UserSettingsData:
+        settings = await self.settings_gateway.get_by_user_id(user_id=user_id)
+        if settings is None:
+            raise NotFoundError(spec="User settings")
+        return settings
 
 
 class UpdateUserSettingsInteractor:

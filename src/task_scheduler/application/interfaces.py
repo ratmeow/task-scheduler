@@ -1,4 +1,5 @@
 from typing import Protocol
+from uuid import UUID
 
 from task_scheduler.application.dto import TaskListFilter, TaskListNavigation, UserSettingsData, UserSettingsUpdateData
 from task_scheduler.domain.entities import Task, TaskEvent, User
@@ -35,7 +36,10 @@ class UserGateway(Protocol):
 
 
 class UserSettingsGateway(Protocol):
-    async def save(self, settings: UserSettingsData) -> None:
+    async def create(self, settings: UserSettingsData) -> None:
+        pass
+
+    async def get_by_user_id(self, user_id: UUID) -> UserSettingsData | None:
         pass
 
     async def update(self, changes: UserSettingsUpdateData) -> UserSettingsData | None:
