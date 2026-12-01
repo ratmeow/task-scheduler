@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from dishka.integrations.fastapi import FromDishka, inject
 from fastapi import APIRouter, Cookie, Depends, Form, Query, Response
@@ -11,6 +12,7 @@ from task_scheduler.application.dto import (
     TaskUpdateData,
     UserLoginData,
     UserRegisterData,
+    UserSettingsUpdateData,
 )
 from task_scheduler.application.interactors import (
     CreateTaskInteractor,
@@ -19,6 +21,7 @@ from task_scheduler.application.interactors import (
     LoginUserInteractor,
     RegisterUserInteractor,
     UpdateTaskInteractor,
+    UpdateUserSettingsInteractor,
 )
 from task_scheduler.infrastructure.idp.provider import IdentityProvider
 
@@ -32,6 +35,8 @@ from .schemas import (
     TaskUpdateRequest,
     UserLoginRequest,
     UserRegisterRequest,
+    UserSettingsResponse,
+    UserSettingsUpdateRequest,
 )
 
 router = APIRouter(prefix="/api")
@@ -117,11 +122,24 @@ async def refresh(
     cookie_manager.set_tokens(response=response, access_token=access_token, refresh_token=new_refresh_token)
 
 
-@router.get("/main")
+@router.patch("/user/settings", response_model=UserSettingsResponse)
 @inject
-async def main_test(idp: FromDishka[IdentityProvider], access_token: AccessToken):
-    result = idp.validate_access_token(token=access_token)
-    return f"HELLO {result} !"
+async def user_settings_update(
+    data: UserSettingsUpdateRequest,
+    use_case: FromDishka[UpdateUserSettingsInteractor],
+    idp: FromDishka[IdentityProvider],
+    access_token: AccessToken,
+) -> UserSettingsResponse:
+    user_id = idp.validate_access_token(token=access_token)
+    settings = await use_case(
+        changes=UserSettingsUpdateData(
+            user_id=UUID(user_id), generate_report=data.generate_report, report_time=data.report_time
+        )
+    )
+    return UserSettingsResponse(
+        generate_report=settings.generate_report,
+        report_time=settings.report_time,
+    )
 
 
 @router.post("/task", response_model=TaskResponse)

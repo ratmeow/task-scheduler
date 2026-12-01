@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from task_scheduler.application.dto import TaskListFilter, TaskListNavigation
+from task_scheduler.application.dto import TaskListFilter, TaskListNavigation, UserSettingsData, UserSettingsUpdateData
 from task_scheduler.domain.entities import Task, TaskEvent, User
 
 
@@ -31,6 +31,14 @@ class UserGateway(Protocol):
         pass
 
     async def save(self, user: User) -> None:
+        pass
+
+
+class UserSettingsGateway(Protocol):
+    async def save(self, settings: UserSettingsData) -> None:
+        pass
+
+    async def update(self, changes: UserSettingsUpdateData) -> UserSettingsData | None:
         pass
 
 

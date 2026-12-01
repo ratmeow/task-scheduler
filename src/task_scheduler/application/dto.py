@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time
+from uuid import UUID
 
 from task_scheduler.domain.entities import Task
 
@@ -15,6 +16,20 @@ class UserRegisterData:
 class UserLoginData:
     login: str
     password: str
+
+
+@dataclass(frozen=True)
+class UserSettingsData:
+    user_id: UUID
+    generate_report: bool
+    report_time: time
+
+
+@dataclass(frozen=True)
+class UserSettingsUpdateData:
+    user_id: UUID
+    generate_report: bool | None = None
+    report_time: time | None = None
 
 
 @dataclass(frozen=True)

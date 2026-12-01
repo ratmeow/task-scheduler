@@ -1,8 +1,28 @@
-from sqlalchemy import UUID, Boolean, CheckConstraint, Column, DateTime, ForeignKey, String, Table, UniqueConstraint
+import uuid
+from datetime import time
+
+from sqlalchemy import (
+    UUID,
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    String,
+    Table,
+    Time,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import registry
 
 from task_scheduler.domain.entities import Task, TaskEvent, User
+
+
+class UserSettingsRow:
+    user_id: uuid.UUID
+    generate_report: bool
+    report_time: time
 
 
 def register_tables(mapper_registry: registry) -> None:
@@ -15,6 +35,13 @@ def register_tables(mapper_registry: registry) -> None:
         Column("email", String, nullable=False),
         UniqueConstraint("email", name="uq_users_email"),
         UniqueConstraint("login", name="uq_users_login"),
+    )
+    user_settings_table = Table(
+        "user_settings",
+        mapper_registry.metadata,
+        Column("user_id", UUID, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+        Column("generate_report", Boolean, nullable=False),
+        Column("report_time", Time(timezone=False), nullable=False),
     )
     tasks_table = Table(
         "tasks",
@@ -41,6 +68,7 @@ def register_tables(mapper_registry: registry) -> None:
     )
 
     mapper_registry.map_imperatively(User, users_table)
+    mapper_registry.map_imperatively(UserSettingsRow, user_settings_table)
     mapper_registry.map_imperatively(Task, tasks_table)
     mapper_registry.map_imperatively(TaskEvent, task_events_table)
 

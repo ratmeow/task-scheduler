@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 
 from task_scheduler.domain.entities import (
     Task,
@@ -11,14 +11,26 @@ from task_scheduler.domain.entities import (
     User,
 )
 
-from .dto import TaskCreateData, TaskListFilter, TaskListNavigation, TaskUpdateData, UserLoginData, UserRegisterData
+from .dto import (
+    TaskCreateData,
+    TaskListFilter,
+    TaskListNavigation,
+    TaskUpdateData,
+    UserLoginData,
+    UserRegisterData,
+    UserSettingsData,
+    UserSettingsUpdateData,
+)
 from .exceptions import NotFoundError, PasswordRequirementError, UserNotFoundError, WrongPasswordError
-from .interfaces import DBSession, Hasher, TaskEventGateway, TaskGateway, UserGateway
+from .interfaces import DBSession, Hasher, TaskEventGateway, TaskGateway, UserGateway, UserSettingsGateway
 
 
 class RegisterUserInteractor:
-    def __init__(self, user_gateway: UserGateway, hasher: Hasher, db_session: DBSession):
+    def __init__(
+        self, user_gateway: UserGateway, settings_gateway: UserSettingsGateway, hasher: Hasher, db_session: DBSession
+    ):
         self.user_gateway = user_gateway
+        self.settings_gateway = settings_gateway
         self.hasher = hasher
         self.db_session = db_session
 
@@ -33,6 +45,9 @@ class RegisterUserInteractor:
         )
 
         await self.user_gateway.save(user=user)
+        await self.settings_gateway.save(
+            settings=UserSettingsData(user_id=user.id, generate_report=True, report_time=time(23, 59)),
+        )
         await self.db_session.commit()
         return user
 
@@ -41,6 +56,19 @@ class RegisterUserInteractor:
         pattern = r"^[A-Za-z\d!@#$%^&*_]{8,}$"
         has_required_char = bool(re.search(r"[\d!@#$%^&*_]", password))
         return bool(re.fullmatch(pattern, password)) and has_required_char
+
+
+class UpdateUserSettingsInteractor:
+    def __init__(self, settings_gateway: UserSettingsGateway, db_session: DBSession):
+        self.settings_gateway = settings_gateway
+        self.db_session = db_session
+
+    async def __call__(self, changes: UserSettingsUpdateData) -> UserSettingsData:
+        settings = await self.settings_gateway.update(changes=changes)
+        if settings is None:
+            raise NotFoundError(spec="User settings")
+        await self.db_session.commit()
+        return settings
 
 
 class LoginUserInteractor:

@@ -15,10 +15,23 @@ from task_scheduler.application.interactors import (
     LoginUserInteractor,
     RegisterUserInteractor,
     UpdateTaskInteractor,
+    UpdateUserSettingsInteractor,
 )
-from task_scheduler.application.interfaces import DBSession, Hasher, TaskEventGateway, TaskGateway, UserGateway
+from task_scheduler.application.interfaces import (
+    DBSession,
+    Hasher,
+    TaskEventGateway,
+    TaskGateway,
+    UserGateway,
+    UserSettingsGateway,
+)
 from task_scheduler.config import Config
-from task_scheduler.infrastructure.database.gateway import PgTaskEventGateway, PgTaskGateway, PgUserGateway
+from task_scheduler.infrastructure.database.gateway import (
+    PgTaskEventGateway,
+    PgTaskGateway,
+    PgUserGateway,
+    PgUserSettingsGateway,
+)
 from task_scheduler.infrastructure.database.orm import create_mapper_registry
 from task_scheduler.infrastructure.database.session import pg_session_maker
 from task_scheduler.infrastructure.hasher import BcryptHasher
@@ -78,6 +91,10 @@ class AppProvider(Provider):
         return PgUserGateway(db_session=session)
 
     @provide(scope=Scope.REQUEST)
+    def get_user_settings_gateway(self, session: AsyncSession) -> UserSettingsGateway:
+        return PgUserSettingsGateway(db_session=session)
+
+    @provide(scope=Scope.REQUEST)
     def get_task_gateway(self, session: AsyncSession) -> TaskGateway:
         return PgTaskGateway(db_session=session)
 
@@ -103,6 +120,7 @@ class AppProvider(Provider):
         return CeleryEmailPublisher(celery=celery)
 
     register_user = provide(RegisterUserInteractor, scope=Scope.REQUEST)
+    update_user_settings = provide(UpdateUserSettingsInteractor, scope=Scope.REQUEST)
     login_user = provide(LoginUserInteractor, scope=Scope.REQUEST)
     create_task = provide(CreateTaskInteractor, scope=Scope.REQUEST)
     update_task = provide(UpdateTaskInteractor, scope=Scope.REQUEST)

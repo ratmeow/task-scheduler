@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 from typing import Literal
 
 from pydantic import BaseModel
@@ -15,6 +15,16 @@ class UserRegisterRequest(BaseModel):
 class UserLoginRequest(BaseModel):
     login: str
     password: str
+
+
+class UserSettingsUpdateRequest(BaseModel):
+    generate_report: bool | None = None
+    report_time: time | None = None
+
+
+class UserSettingsResponse(BaseModel):
+    generate_report: bool
+    report_time: time
 
 
 class TaskCreateRequest(BaseModel):

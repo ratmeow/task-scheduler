@@ -1,12 +1,14 @@
 from dataclasses import asdict
 
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from task_scheduler.application.dto import TaskListFilter, TaskListNavigation
+from task_scheduler.application.dto import TaskListFilter, TaskListNavigation, UserSettingsData, UserSettingsUpdateData
 from task_scheduler.application.exceptions import AlreadyExistsError, ApplicationError
 from task_scheduler.domain.entities import Task, TaskEvent, User
+
+from .orm import UserSettingsRow
 
 
 class PgUserGateway:
@@ -38,6 +40,33 @@ class PgUserGateway:
                     raise AlreadyExistsError(user.login)
                 case "uq_users_email":
                     raise AlreadyExistsError(user.email)
+
+
+class PgUserSettingsGateway:
+    def __init__(self, db_session: AsyncSession):
+        self.db_session = db_session
+
+    async def save(self, settings: UserSettingsData) -> None:
+        await self.db_session.execute(insert(UserSettingsRow).values(**asdict(settings)))
+
+    async def update(self, changes: UserSettingsUpdateData) -> UserSettingsData | None:
+        values = {}
+        if changes.generate_report is not None:
+            values["generate_report"] = changes.generate_report
+        if changes.report_time is not None:
+            values["report_time"] = changes.report_time
+
+        statement = (
+            update(UserSettingsRow)
+            .where(UserSettingsRow.user_id == changes.user_id)
+            .values(**values)
+            .returning(UserSettingsRow.user_id, UserSettingsRow.generate_report, UserSettingsRow.report_time)
+        )
+        result = await self.db_session.execute(statement)
+        row = result.one_or_none()
+        if row is None:
+            return None
+        return UserSettingsData(user_id=row.user_id, generate_report=row.generate_report, report_time=row.report_time)
 
 
 class PgTaskGateway:
