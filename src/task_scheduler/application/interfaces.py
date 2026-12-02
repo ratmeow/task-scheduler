@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -36,6 +37,9 @@ class UserGateway(Protocol):
 
 
 class UserSettingsGateway(Protocol):
+    async def list_report_enabled_user_ids(self) -> list[UUID]:
+        pass
+
     async def create(self, settings: UserSettingsData) -> None:
         pass
 
@@ -62,4 +66,9 @@ class TaskGateway(Protocol):
 
 class TaskEventGateway(Protocol):
     async def save(self, event: TaskEvent) -> None:
+        pass
+
+    async def list_grouped_by_user(
+        self, user_ids: list[UUID], start_ts: datetime, end_ts: datetime
+    ) -> dict[UUID, list[TaskEvent]]:
         pass

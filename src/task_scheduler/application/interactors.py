@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 
 from task_scheduler.domain.entities import (
     Task,
@@ -20,6 +20,7 @@ from .dto import (
     UserRegisterData,
     UserSettingsData,
     UserSettingsUpdateData,
+    UserTaskActivity,
 )
 from .exceptions import NotFoundError, PasswordRequirementError, UserNotFoundError, WrongPasswordError
 from .interfaces import DBSession, Hasher, TaskEventGateway, TaskGateway, UserGateway, UserSettingsGateway
@@ -208,3 +209,21 @@ class ListTaskInteractor:
 
     async def __call__(self, filters: TaskListFilter, navigation: TaskListNavigation) -> list[Task]:
         return await self.task_gateway.list_by(filters=filters, navigation=navigation)
+
+
+class CollectUserTaskActivitiesInteractor:
+    def __init__(self, settings_gateway: UserSettingsGateway, task_event_gateway: TaskEventGateway):
+        self.settings_gateway = settings_gateway
+        self.task_event_gateway = task_event_gateway
+
+    async def __call__(self) -> list[UserTaskActivity]:
+        end_ts = datetime.now(timezone.utc)
+        start_ts = end_ts - timedelta(hours=24)
+        user_ids = await self.settings_gateway.list_report_enabled_user_ids()
+        if not user_ids:
+            return []
+
+        events_by_user = await self.task_event_gateway.list_grouped_by_user(
+            user_ids=user_ids, start_ts=start_ts, end_ts=end_ts
+        )
+        return [UserTaskActivity(user_id=user_id, events=events_by_user.get(user_id, [])) for user_id in user_ids]

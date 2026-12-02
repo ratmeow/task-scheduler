@@ -1,4 +1,6 @@
+from collections import defaultdict
 from dataclasses import asdict
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import insert, select, update
@@ -7,7 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from task_scheduler.application.dto import TaskListFilter, TaskListNavigation, UserSettingsData, UserSettingsUpdateData
 from task_scheduler.application.exceptions import AlreadyExistsError, ApplicationError
-from task_scheduler.domain.entities import Task, TaskEvent, User
+from task_scheduler.domain.entities import (
+    Task,
+    TaskCreatedDetails,
+    TaskDeletedDetails,
+    TaskEvent,
+    TaskUpdatedDetails,
+    User,
+)
 
 from .orm import UserSettingsRow
 
@@ -46,6 +55,15 @@ class PgUserGateway:
 class PgUserSettingsGateway:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
+
+    async def list_report_enabled_user_ids(self) -> list[UUID]:
+        statement = (
+            select(UserSettingsRow.user_id)
+            .where(UserSettingsRow.generate_report.is_(True))
+            .order_by(UserSettingsRow.user_id)
+        )
+        result = await self.db_session.scalars(statement)
+        return list(result)
 
     async def create(self, settings: UserSettingsData) -> None:
         await self.db_session.execute(insert(UserSettingsRow).values(**asdict(settings)))
@@ -117,6 +135,12 @@ class PgTaskGateway:
 
 
 class PgTaskEventGateway:
+    _details_by_action = {
+        "created": TaskCreatedDetails,
+        "updated": TaskUpdatedDetails,
+        "deleted": TaskDeletedDetails,
+    }
+
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
@@ -131,3 +155,32 @@ class PgTaskEventGateway:
                 event_ts=event.event_ts,
             )
         )
+
+    async def list_grouped_by_user(
+        self, user_ids: list[UUID], start_ts: datetime, end_ts: datetime
+    ) -> dict[UUID, list[TaskEvent]]:
+        statement = (
+            select(
+                TaskEvent.id,
+                TaskEvent.task_id,
+                TaskEvent.user_id,
+                TaskEvent.action,
+                TaskEvent.details,
+                TaskEvent.event_ts,
+            )
+            .where(TaskEvent.user_id.in_(user_ids), TaskEvent.event_ts.between(start_ts, end_ts))
+            .order_by(TaskEvent.event_ts, TaskEvent.id)
+        )
+        rows = await self.db_session.execute(statement)
+        events_by_user: defaultdict[UUID, list[TaskEvent]] = defaultdict(list)
+        for row in rows:
+            event = TaskEvent(
+                id=row.id,
+                task_id=row.task_id,
+                user_id=row.user_id,
+                action=row.action,
+                details=self._details_by_action[row.action](**row.details),
+                event_ts=row.event_ts,
+            )
+            events_by_user[event.user_id].append(event)
+        return dict(events_by_user)

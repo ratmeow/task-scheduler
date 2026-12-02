@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from uuid import UUID
 
-from task_scheduler.domain.entities import Task
+from task_scheduler.domain.entities import Task, TaskEvent
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,12 @@ class UserSettingsUpdateData:
     user_id: UUID
     generate_report: bool | None = None
     report_time: time | None = None
+
+
+@dataclass(frozen=True)
+class UserTaskActivity:
+    user_id: UUID
+    events: list[TaskEvent]
 
 
 @dataclass(frozen=True)
