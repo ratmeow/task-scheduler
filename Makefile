@@ -21,7 +21,7 @@ test-docker:
 	docker compose -f compose.test.yaml --env-file test.env run --build --rm test-backend pytest $(TEST_ARGS)
 
 dev-infra-up:
-	docker compose -f compose.dev.yaml --env-file dev.env up -d dev-postgres dev-redis dev-rabbitmq
+	docker compose -f compose.dev.yaml --env-file dev.env up -d dev-postgres dev-redis dev-rabbitmq dev-kafka
 
 dev-down:
 	docker compose -f compose.dev.yaml --env-file dev.env down

@@ -41,6 +41,13 @@ class RabbitMQConfig(BaseModel):
         return f"amqp://{self.user}:{self.password}@{self.host}:{self.port}/{self.vhost}"
 
 
+class KafkaConfig(BaseModel):
+    bootstrap_servers: str = Field(default="localhost:9092", validation_alias="KAFKA_BOOTSTRAP_SERVERS")
+    user_task_activity_topic: str = Field(
+        default="user-task-activity", validation_alias="KAFKA_USER_TASK_ACTIVITY_TOPIC"
+    )
+
+
 class EmailClientConfig(BaseModel):
     smtp_host: str = Field(default="smtp.resend.com", validation_alias="RESEND_SMTP_HOST")
     smtp_port: int = Field(default=465, validation_alias="RESEND_SMTP_PORT")
@@ -52,5 +59,6 @@ class Config(BaseModel):
     postgres: PostgresConfig = Field(default_factory=lambda: PostgresConfig(**environ))
     redis: RedisConfig = Field(default_factory=lambda: RedisConfig(**environ))
     rabbitmq: RabbitMQConfig = Field(default_factory=lambda: RabbitMQConfig(**environ))
+    kafka: KafkaConfig = Field(default_factory=lambda: KafkaConfig(**environ))
     auth: AuthConfig = Field(default_factory=lambda: AuthConfig(**environ))
     email: EmailClientConfig = Field(default_factory=lambda: EmailClientConfig(**environ))

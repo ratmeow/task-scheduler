@@ -47,6 +47,28 @@ services:
     volumes:
       - dev-rabbitmq-data:/var/lib/rabbitmq
 
+  dev-kafka:
+    image: apache/kafka:4.1.1
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-9092}:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@dev-kafka:29093"
+      KAFKA_LISTENERS: "CONTROLLER://:29093,PLAINTEXT://:19092,EXTERNAL://:9092"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://dev-kafka:19092,EXTERNAL://localhost:${KAFKA_PORT:-9092}"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "dev-kafka:19092", "--list" ]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - dev-kafka-data:/var/lib/kafka/data
+
   dev-backend:
     build:
       context: .
@@ -66,6 +88,8 @@ services:
       RABBITMQ_USER: "${RABBITMQ_USER}"
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
+      KAFKA_BOOTSTRAP_SERVERS: dev-kafka:19092
+      KAFKA_USER_TASK_ACTIVITY_TOPIC: "${KAFKA_USER_TASK_ACTIVITY_TOPIC:-user-task-activity}"
       ACCESS_TOKEN_SECRET: "${ACCESS_TOKEN_SECRET}"
       RESEND_SMTP_HOST: "${RESEND_SMTP_HOST:-smtp.resend.com}"
       RESEND_SMTP_PORT: "${RESEND_SMTP_PORT:-465}"
@@ -77,6 +101,8 @@ services:
       dev-redis:
         condition: service_healthy
       dev-rabbitmq:
+        condition: service_healthy
+      dev-kafka:
         condition: service_healthy
     volumes:
       - ./src:/app/src
@@ -105,3 +131,4 @@ volumes:
   dev-postgres-data:
   dev-redis-data:
   dev-rabbitmq-data:
+  dev-kafka-data:

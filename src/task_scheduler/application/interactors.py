@@ -23,7 +23,15 @@ from .dto import (
     UserTaskActivity,
 )
 from .exceptions import NotFoundError, PasswordRequirementError, UserNotFoundError, WrongPasswordError
-from .interfaces import DBSession, Hasher, TaskEventGateway, TaskGateway, UserGateway, UserSettingsGateway
+from .interfaces import (
+    DBSession,
+    Hasher,
+    TaskEventGateway,
+    TaskGateway,
+    UserGateway,
+    UserSettingsGateway,
+    UserTaskActivityPublisher,
+)
 
 
 class RegisterUserInteractor:
@@ -212,18 +220,26 @@ class ListTaskInteractor:
 
 
 class CollectUserTaskActivitiesInteractor:
-    def __init__(self, settings_gateway: UserSettingsGateway, task_event_gateway: TaskEventGateway):
+    def __init__(
+        self,
+        settings_gateway: UserSettingsGateway,
+        task_event_gateway: TaskEventGateway,
+        publisher: UserTaskActivityPublisher,
+    ):
         self.settings_gateway = settings_gateway
         self.task_event_gateway = task_event_gateway
+        self.publisher = publisher
 
-    async def __call__(self) -> list[UserTaskActivity]:
+    async def __call__(self) -> None:
         end_ts = datetime.now(timezone.utc)
         start_ts = end_ts - timedelta(hours=24)
         user_ids = await self.settings_gateway.list_report_enabled_user_ids()
         if not user_ids:
-            return []
+            return
 
         events_by_user = await self.task_event_gateway.list_grouped_by_user(
             user_ids=user_ids, start_ts=start_ts, end_ts=end_ts
         )
-        return [UserTaskActivity(user_id=user_id, events=events_by_user.get(user_id, [])) for user_id in user_ids]
+        for user_id in user_ids:
+            activity = UserTaskActivity(user_id=user_id, events=events_by_user.get(user_id, []))
+            await self.publisher.publish(activity)

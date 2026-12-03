@@ -4,6 +4,7 @@ from typing import AsyncIterable, Iterator
 
 from celery import Celery
 from dishka import AnyOf, Provider, Scope, from_context, provide
+from faststream.kafka import KafkaBroker
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import registry
@@ -26,6 +27,7 @@ from task_scheduler.application.interfaces import (
     TaskGateway,
     UserGateway,
     UserSettingsGateway,
+    UserTaskActivityPublisher,
 )
 from task_scheduler.config import Config
 from task_scheduler.infrastructure.database.gateway import (
@@ -43,6 +45,7 @@ from task_scheduler.infrastructure.idp.redis_storage import RedisTokenStorage
 from task_scheduler.infrastructure.interfaces import EmailPublisher, EmailSender
 from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher
 from task_scheduler.infrastructure.messaging.email_sender import ResendEmailSender
+from task_scheduler.infrastructure.messaging.user_task_activity_publisher import KafkaUserTaskActivityPublisher
 from task_scheduler.presentation.cookie_manager import TokenCookieManager
 
 
@@ -120,6 +123,19 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def email_publisher(self, celery: Celery) -> EmailPublisher:
         return CeleryEmailPublisher(celery=celery)
+
+    @provide(scope=Scope.APP)
+    async def get_kafka_broker(self, config: Config) -> AsyncIterable[KafkaBroker]:
+        broker = KafkaBroker(bootstrap_servers=config.kafka.bootstrap_servers, acks="all")
+        try:
+            await broker.connect()
+            yield broker
+        finally:
+            await broker.stop()
+
+    @provide(scope=Scope.APP)
+    def user_task_activity_publisher(self, config: Config, broker: KafkaBroker) -> UserTaskActivityPublisher:
+        return KafkaUserTaskActivityPublisher(broker=broker, topic=config.kafka.user_task_activity_topic)
 
     register_user = provide(RegisterUserInteractor, scope=Scope.REQUEST)
     get_user_settings = provide(GetUserSettingsInteractor, scope=Scope.REQUEST)
