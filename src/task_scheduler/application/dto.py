@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime, time
+from typing import Literal
 from uuid import UUID
 
-from task_scheduler.domain.entities import Task, TaskEvent
+from task_scheduler.domain.entities import Task, TaskEventDetails
 
 
 @dataclass(frozen=True)
@@ -33,9 +34,23 @@ class UserSettingsUpdateData:
 
 
 @dataclass(frozen=True)
+class TaskActivityEvent:
+    id: UUID
+    action: Literal["created", "updated", "deleted"]
+    details: TaskEventDetails
+    event_ts: datetime
+
+
+@dataclass(frozen=True)
+class TaskActivity:
+    task_id: UUID
+    events: list[TaskActivityEvent]
+
+
+@dataclass(frozen=True)
 class UserTaskActivity:
     user_id: UUID
-    events: list[TaskEvent]
+    events: list[TaskActivity]
 
 
 @dataclass(frozen=True)

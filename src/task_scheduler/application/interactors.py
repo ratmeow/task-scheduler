@@ -12,6 +12,8 @@ from task_scheduler.domain.entities import (
 )
 
 from .dto import (
+    TaskActivity,
+    TaskActivityEvent,
     TaskCreateData,
     TaskListFilter,
     TaskListNavigation,
@@ -241,5 +243,13 @@ class CollectUserTaskActivitiesInteractor:
             user_ids=user_ids, start_ts=start_ts, end_ts=end_ts
         )
         for user_id in user_ids:
-            activity = UserTaskActivity(user_id=user_id, events=events_by_user.get(user_id, []))
+            events_by_task: dict[uuid.UUID, list[TaskActivityEvent]] = {}
+            for event in events_by_user.get(user_id, []):
+                events_by_task.setdefault(event.task_id, []).append(
+                    TaskActivityEvent(id=event.id, action=event.action, details=event.details, event_ts=event.event_ts)
+                )
+            activity = UserTaskActivity(
+                user_id=user_id,
+                events=[TaskActivity(task_id=task_id, events=events) for task_id, events in events_by_task.items()],
+            )
             await self.publisher.publish(activity)
