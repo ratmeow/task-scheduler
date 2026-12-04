@@ -118,6 +118,32 @@ services:
     volumes:
       - ./src:/app/src
 
+  dev-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    command:
+      - python
+      - -c
+      - >-
+        from task_scheduler.main import create_beat;
+        create_beat('/var/lib/celery/celerybeat-schedule')
+    scale: 1
+    environment:
+      RABBITMQ_HOST: dev-rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
+      USER_ACTIVITIES_QUEUE: "${USER_ACTIVITIES_QUEUE:-user-activities}"
+      USER_ACTIVITIES_EXCHANGE: "${USER_ACTIVITIES_EXCHANGE:-user-activities}"
+    depends_on:
+      dev-rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - dev-beat-data:/var/lib/celery
+
   dev-frontend:
     build: ./frontend
     ports:
@@ -132,3 +158,4 @@ volumes:
   dev-redis-data:
   dev-rabbitmq-data:
   dev-kafka-data:
+  dev-beat-data:
