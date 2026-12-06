@@ -15,7 +15,7 @@ def create_scheduler_app(config: RabbitMQConfig) -> Celery:
         task_queues=(
             Queue(
                 config.user_activities_queue,
-                Exchange(config.user_activities_exchange, type="topic", durable=True),
+                Exchange(config.user_activities_queue, type="topic", durable=True),
                 routing_key=COLLECT_TASK_NAME,
                 durable=True,
             ),

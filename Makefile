@@ -36,4 +36,4 @@ start-app:
 	export $$(cat dev.env | xargs) && alembic upgrade head && uvicorn task_scheduler.main:create_app --host "0.0.0.0" --port 8080
 
 start-worker:
-	export $$(cat dev.env | xargs) && python -c 'from task_scheduler.main import create_worker; create_worker()'
+	export $$(cat dev.env | xargs) && python -c 'from task_scheduler.main import create_async_worker; create_async_worker()'

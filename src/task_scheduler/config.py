@@ -36,7 +36,7 @@ class RabbitMQConfig(BaseModel):
     password: str = Field(validation_alias="RABBITMQ_PASSWORD")
     vhost: str = Field(validation_alias="RABBITMQ_VHOST")
     user_activities_queue: str = Field(default="user-activities", validation_alias="USER_ACTIVITIES_QUEUE")
-    user_activities_exchange: str = Field(default="user-activities", validation_alias="USER_ACTIVITIES_EXCHANGE")
+    email_queue: str = Field(default="emails", validation_alias="EMAIL_QUEUE")
 
     @property
     def amqp_url(self) -> str:

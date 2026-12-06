@@ -1,8 +1,9 @@
 from celery import Task
 
 from task_scheduler.application.interactors import CollectUserActivityInteractor
+from task_scheduler.infrastructure.interfaces import EmailSender
 
-from .const import COLLECT_TASK_NAME
+from .const import COLLECT_TASK_NAME, SEND_EMAIL_TASK_NAME
 from .runtime import CeleryRuntime
 
 
@@ -17,7 +18,7 @@ class AsyncTask(Task):
 class CollectUserActivityTask(AsyncTask):
     name = COLLECT_TASK_NAME
 
-    def run(self, user_id: int) -> None:
+    def run(self) -> None:
         self.runtime.run(self.execute())
 
     async def execute(self) -> None:
@@ -26,3 +27,15 @@ class CollectUserActivityTask(AsyncTask):
                 CollectUserActivityInteractor,
             )
             await interactor()
+
+
+class SendEmailTask(AsyncTask):
+    name = SEND_EMAIL_TASK_NAME
+
+    def run(self, email: str, text: str) -> None:
+        self.runtime.run(self.execute(email, text))
+
+    async def execute(self, email: str, text: str) -> None:
+        async with self.runtime.container() as scope:
+            sender = await scope.get(EmailSender)
+            await sender.send(email=email, text=text)

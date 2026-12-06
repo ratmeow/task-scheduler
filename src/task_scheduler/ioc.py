@@ -1,5 +1,3 @@
-import ssl
-from smtplib import SMTP_SSL
 from typing import AsyncIterable, Iterator
 
 from celery import Celery
@@ -47,6 +45,7 @@ from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailP
 from task_scheduler.infrastructure.messaging.email_sender import ResendEmailSender
 from task_scheduler.infrastructure.messaging.user_task_activity_publisher import KafkaUserTaskActivityPublisher
 from task_scheduler.presentation.cookie_manager import TokenCookieManager
+from task_scheduler.worker.const import SEND_EMAIL_TASK_NAME
 
 
 class AppProvider(Provider):
@@ -114,6 +113,7 @@ class AppProvider(Provider):
             broker=config.rabbitmq.amqp_url,
             set_as_current=False,
         )
+        celery.conf.task_routes = {SEND_EMAIL_TASK_NAME: {"queue": config.rabbitmq.email_queue}}
 
         try:
             yield celery
@@ -123,6 +123,10 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def email_publisher(self, celery: Celery) -> EmailPublisher:
         return CeleryEmailPublisher(celery=celery)
+
+    @provide(scope=Scope.REQUEST)
+    def get_email_sender(self, config: Config) -> EmailSender:
+        return ResendEmailSender(config=config.email)
 
     @provide(scope=Scope.APP)
     async def get_kafka_broker(self, config: Config) -> AsyncIterable[KafkaBroker]:
@@ -146,22 +150,3 @@ class AppProvider(Provider):
     delete_task = provide(DeleteTaskInteractor, scope=Scope.REQUEST)
     list_task = provide(ListTaskInteractor, scope=Scope.REQUEST)
     collect_user_task_activities = provide(CollectUserActivityInteractor, scope=Scope.REQUEST)
-
-
-class WorkerProvider(Provider):
-    config = from_context(provides=Config, scope=Scope.APP)
-
-    @provide(scope=Scope.REQUEST)
-    def smtp_client(self, config: Config) -> Iterator[SMTP_SSL]:
-        with SMTP_SSL(
-            host=config.email.smtp_host,
-            port=config.email.smtp_port,
-            timeout=10.0,
-            context=ssl.create_default_context(),
-        ) as client:
-            client.login("resend", config.email.api_key)
-            yield client
-
-    @provide(scope=Scope.REQUEST)
-    def get_email_sender(self, config: Config, smtp_client: SMTP_SSL) -> EmailSender:
-        return ResendEmailSender(config=config.email, client=smtp_client)

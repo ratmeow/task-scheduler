@@ -5,18 +5,19 @@ from celery.signals import (
     worker_process_init,
     worker_process_shutdown,
 )
-from dishka import make_async_container, make_container
-from dishka.integrations.celery import setup_dishka as celery_dishka
+from dishka import make_async_container
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
+from kombu import Exchange, Queue
 
 from task_scheduler.config import Config, RabbitMQConfig
-from task_scheduler.ioc import AppProvider, WorkerProvider
+from task_scheduler.ioc import AppProvider
 from task_scheduler.presentation.exceptions import register_exception_handlers
 from task_scheduler.presentation.handlers import router
-from task_scheduler.scheduler import create_scheduler_app
+from task_scheduler.worker.const import COLLECT_TASK_NAME
 from task_scheduler.worker.runtime import CeleryRuntime
-from task_scheduler.worker.tasks import CollectUserActivityTask
+from task_scheduler.worker.scheduler import create_scheduler_app
+from task_scheduler.worker.tasks import CollectUserActivityTask, SendEmailTask
 
 
 def create_app():
@@ -31,33 +32,28 @@ def create_app():
     return app
 
 
-def create_worker() -> None:
-    config = Config()
-
-    celery = Celery(
-        main="app",
-        broker=config.rabbitmq.amqp_url,
-    )
-    celery.conf.imports = ("task_scheduler.presentation.tasks",)
-    container = make_container(WorkerProvider(), context={Config: config})
-    celery_dishka(container=container, app=celery)
-    try:
-        celery.worker_main(
-            [
-                "worker",
-                "--loglevel=INFO",
-            ]
-        )
-    finally:
-        container.close()
-
-
 def create_async_worker() -> Celery:
     config = Config()
+    rabbitmq = config.rabbitmq
     app = Celery(
         "worker",
-        broker=config.rabbitmq.amqp_url,
+        broker=rabbitmq.amqp_url,
         set_as_current=False,
+    )
+    app.conf.task_queues = (
+        # Drain email tasks published before the dedicated queue was introduced.
+        Queue("celery"),
+        Queue(
+            rabbitmq.email_queue,
+            Exchange(rabbitmq.email_queue, type="direct"),
+            routing_key=rabbitmq.email_queue,
+        ),
+        Queue(
+            rabbitmq.user_activities_queue,
+            Exchange(rabbitmq.user_activities_queue, type="topic", durable=True),
+            routing_key=COLLECT_TASK_NAME,
+            durable=True,
+        ),
     )
 
     @worker_process_init.connect(weak=False)
@@ -74,6 +70,7 @@ def create_async_worker() -> Celery:
             runtime.close()
 
     app.register_task(CollectUserActivityTask())
+    app.register_task(SendEmailTask())
 
     app.worker_main(
         [

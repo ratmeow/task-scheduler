@@ -70,7 +70,7 @@ services:
       - dev-kafka-data:/var/lib/kafka/data
 
   dev-backend:
-    build:
+    build: &dev-python-build
       context: .
       dockerfile: Dockerfile.dev
     ports:
@@ -88,6 +88,8 @@ services:
       RABBITMQ_USER: "${RABBITMQ_USER}"
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
+      EMAIL_QUEUE: "${EMAIL_QUEUE:-emails}"
+      USER_ACTIVITIES_QUEUE: "${USER_ACTIVITIES_QUEUE:-user-activities}"
       KAFKA_BOOTSTRAP_SERVERS: dev-kafka:19092
       KAFKA_USER_TASK_ACTIVITY_TOPIC: "${KAFKA_USER_TASK_ACTIVITY_TOPIC:-user-task-activity}"
       ACCESS_TOKEN_SECRET: "${ACCESS_TOKEN_SECRET}"
@@ -108,9 +110,8 @@ services:
       - ./src:/app/src
 
   dev-worker:
-    build:
-      context: .
-      dockerfile: Dockerfile.worker
+    build: *dev-python-build
+    command: ["python", "-c", "from task_scheduler.main import create_async_worker; create_async_worker()"]
     environment: *dev-python-environment
     depends_on:
       dev-rabbitmq:
@@ -119,15 +120,8 @@ services:
       - ./src:/app/src
 
   dev-beat:
-    build:
-      context: .
-      dockerfile: Dockerfile.worker
-    command:
-      - python
-      - -c
-      - >-
-        from task_scheduler.main import create_beat;
-        create_beat('/var/lib/celery/celerybeat-schedule')
+    build: *dev-python-build
+    command: ["python", "-c", "from task_scheduler.main import create_beat; create_beat('/var/lib/celery/celerybeat-schedule')"]
     scale: 1
     environment:
       RABBITMQ_HOST: dev-rabbitmq
@@ -136,7 +130,6 @@ services:
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
       USER_ACTIVITIES_QUEUE: "${USER_ACTIVITIES_QUEUE:-user-activities}"
-      USER_ACTIVITIES_EXCHANGE: "${USER_ACTIVITIES_EXCHANGE:-user-activities}"
     depends_on:
       dev-rabbitmq:
         condition: service_healthy

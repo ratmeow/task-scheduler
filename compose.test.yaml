@@ -30,6 +30,8 @@ services:
       dockerfile: Dockerfile.test
     ports:
       - ${APP_PORT:-8000}:8000
+    env_file:
+      - test.env
     environment:
       POSTGRES_HOST: test-postgres
       POSTGRES_PORT: 5432

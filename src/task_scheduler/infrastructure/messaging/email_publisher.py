@@ -1,6 +1,8 @@
 from celery import Celery
 from starlette.concurrency import run_in_threadpool
 
+from task_scheduler.worker.const import SEND_EMAIL_TASK_NAME
+
 
 class CeleryEmailPublisher:
     def __init__(self, celery: Celery):
@@ -9,7 +11,7 @@ class CeleryEmailPublisher:
     async def publish(self, email: str, text: str) -> str:
         result = await run_in_threadpool(
             self._celery.send_task,
-            "email.send",
+            SEND_EMAIL_TASK_NAME,
             kwargs={
                 "email": email,
                 "text": text,
