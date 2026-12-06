@@ -3,8 +3,7 @@ from celery.schedules import crontab
 from kombu import Exchange, Queue
 
 from task_scheduler.config import RabbitMQConfig
-
-COLLECT_TASK_NAME = "user_task_activities.collect"
+from task_scheduler.worker.const import COLLECT_TASK_NAME
 
 
 def create_scheduler_app(config: RabbitMQConfig) -> Celery:

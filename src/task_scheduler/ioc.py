@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import registry
 
 from task_scheduler.application.interactors import (
-    CollectUserTaskActivitiesInteractor,
+    CollectUserActivityInteractor,
     CreateTaskInteractor,
     DeleteTaskInteractor,
     GetUserSettingsInteractor,
@@ -145,7 +145,7 @@ class AppProvider(Provider):
     update_task = provide(UpdateTaskInteractor, scope=Scope.REQUEST)
     delete_task = provide(DeleteTaskInteractor, scope=Scope.REQUEST)
     list_task = provide(ListTaskInteractor, scope=Scope.REQUEST)
-    collect_user_task_activities = provide(CollectUserTaskActivitiesInteractor, scope=Scope.REQUEST)
+    collect_user_task_activities = provide(CollectUserActivityInteractor, scope=Scope.REQUEST)
 
 
 class WorkerProvider(Provider):

@@ -221,7 +221,7 @@ class ListTaskInteractor:
         return await self.task_gateway.list_by(filters=filters, navigation=navigation)
 
 
-class CollectUserTaskActivitiesInteractor:
+class CollectUserActivityInteractor:
     def __init__(
         self,
         settings_gateway: UserSettingsGateway,
