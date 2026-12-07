@@ -42,7 +42,7 @@ class UserGateway(Protocol):
 
 
 class UserSettingsGateway(Protocol):
-    async def list_report_enabled_user_ids(self) -> list[UUID]:
+    async def get_report_enabled_user_emails(self) -> dict[UUID, str]:
         pass
 
     async def create(self, settings: UserSettingsData) -> None:

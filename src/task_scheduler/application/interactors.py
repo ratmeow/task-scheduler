@@ -232,22 +232,22 @@ class CollectUserActivityInteractor:
     async def __call__(self) -> list[UserTaskActivity]:
         end_ts = datetime.now(timezone.utc)
         start_ts = end_ts - timedelta(hours=24)
-        user_ids = await self.settings_gateway.list_report_enabled_user_ids()
-        if not user_ids:
+        emails_by_user_id = await self.settings_gateway.get_report_enabled_user_emails()
+        if not emails_by_user_id:
             return []
 
         events_by_user = await self.task_event_gateway.list_grouped_by_user(
-            user_ids=user_ids, start_ts=start_ts, end_ts=end_ts
+            user_ids=list(emails_by_user_id), start_ts=start_ts, end_ts=end_ts
         )
         activities: list[UserTaskActivity] = []
-        for user_id in user_ids:
+        for user_id, email in emails_by_user_id.items():
             events_by_task: dict[uuid.UUID, list[TaskActivityEvent]] = {}
             for event in events_by_user.get(user_id, []):
                 events_by_task.setdefault(event.task_id, []).append(
-                    TaskActivityEvent(id=event.id, action=event.action, details=event.details, event_ts=event.event_ts)
+                    TaskActivityEvent(action=event.action, details=event.details, event_ts=event.event_ts)
                 )
             activity = UserTaskActivity(
-                user_id=user_id,
+                email=email,
                 events=[TaskActivity(task_id=task_id, events=events) for task_id, events in events_by_task.items()],
             )
             activities.append(activity)

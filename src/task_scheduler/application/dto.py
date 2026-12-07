@@ -35,7 +35,6 @@ class UserSettingsUpdateData:
 
 @dataclass(frozen=True)
 class TaskActivityEvent:
-    id: UUID
     action: Literal["created", "updated", "deleted"]
     details: TaskEventDetails
     event_ts: datetime
@@ -49,7 +48,7 @@ class TaskActivity:
 
 @dataclass(frozen=True)
 class UserTaskActivity:
-    user_id: UUID
+    email: str
     events: list[TaskActivity]
 
 

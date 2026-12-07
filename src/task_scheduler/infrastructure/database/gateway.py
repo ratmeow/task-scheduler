@@ -56,14 +56,15 @@ class PgUserSettingsGateway:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    async def list_report_enabled_user_ids(self) -> list[UUID]:
+    async def get_report_enabled_user_emails(self) -> dict[UUID, str]:
         statement = (
-            select(UserSettingsRow.user_id)
+            select(UserSettingsRow.user_id, User.email)
+            .join(User, User.id == UserSettingsRow.user_id)
             .where(UserSettingsRow.generate_report.is_(True))
             .order_by(UserSettingsRow.user_id)
         )
-        result = await self.db_session.scalars(statement)
-        return list(result)
+        rows = await self.db_session.execute(statement)
+        return {row.user_id: row.email for row in rows}
 
     async def create(self, settings: UserSettingsData) -> None:
         await self.db_session.execute(insert(UserSettingsRow).values(**asdict(settings)))
