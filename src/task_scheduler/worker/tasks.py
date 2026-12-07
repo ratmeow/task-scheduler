@@ -1,7 +1,7 @@
 from celery import Task
 
 from task_scheduler.application.interactors import CollectUserActivityInteractor
-from task_scheduler.infrastructure.interfaces import EmailSender
+from task_scheduler.infrastructure.interfaces import EmailSender, UserTaskActivityPublisher
 
 from .const import COLLECT_TASK_NAME, SEND_EMAIL_TASK_NAME
 from .runtime import CeleryRuntime
@@ -22,11 +22,15 @@ class CollectUserActivityTask(AsyncTask):
         self.runtime.run(self.execute())
 
     async def execute(self) -> None:
-        async with self.runtime.container() as scope:
-            interactor = await scope.get(
-                CollectUserActivityInteractor,
-            )
-            await interactor()
+        container = self.runtime.container
+        async with container() as scope:
+            interactor = await scope.get(CollectUserActivityInteractor)
+            activities = await interactor()
+
+        if activities:
+            publisher = await container.get(UserTaskActivityPublisher)
+            for activity in activities:
+                await publisher.publish(activity)
 
 
 class SendEmailTask(AsyncTask):

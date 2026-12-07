@@ -15,7 +15,6 @@ from task_scheduler.application.dto import (
     UserSettingsUpdateData,
 )
 from task_scheduler.application.interactors import (
-    CollectUserActivityInteractor,
     CreateTaskInteractor,
     DeleteTaskInteractor,
     GetUserSettingsInteractor,
@@ -53,12 +52,6 @@ def get_access_token(
 
 
 AccessToken = Annotated[str, Depends(get_access_token)]
-
-
-@router.post("/dev/user-task-activities", status_code=204)
-@inject
-async def collect_user_task_activities(use_case: FromDishka[CollectUserActivityInteractor]) -> None:
-    await use_case()
 
 
 @router.post("/auth/sign-up")

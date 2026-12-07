@@ -25,7 +25,6 @@ from task_scheduler.application.interfaces import (
     TaskGateway,
     UserGateway,
     UserSettingsGateway,
-    UserTaskActivityPublisher,
 )
 from task_scheduler.config import Config
 from task_scheduler.infrastructure.database.gateway import (
@@ -40,7 +39,7 @@ from task_scheduler.infrastructure.hasher import BcryptHasher
 from task_scheduler.infrastructure.idp.interfaces import TokenStorage
 from task_scheduler.infrastructure.idp.provider import IdentityProvider
 from task_scheduler.infrastructure.idp.redis_storage import RedisTokenStorage
-from task_scheduler.infrastructure.interfaces import EmailPublisher, EmailSender
+from task_scheduler.infrastructure.interfaces import EmailPublisher, EmailSender, UserTaskActivityPublisher
 from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher
 from task_scheduler.infrastructure.messaging.email_sender import ResendEmailSender
 from task_scheduler.infrastructure.messaging.user_task_activity_publisher import KafkaUserTaskActivityPublisher

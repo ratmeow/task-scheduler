@@ -7,7 +7,6 @@ from task_scheduler.application.dto import (
     TaskListNavigation,
     UserSettingsData,
     UserSettingsUpdateData,
-    UserTaskActivity,
 )
 from task_scheduler.domain.entities import Task, TaskEvent, User
 
@@ -77,9 +76,4 @@ class TaskEventGateway(Protocol):
     async def list_grouped_by_user(
         self, user_ids: list[UUID], start_ts: datetime, end_ts: datetime
     ) -> dict[UUID, list[TaskEvent]]:
-        pass
-
-
-class UserTaskActivityPublisher(Protocol):
-    async def publish(self, activity: UserTaskActivity) -> None:
         pass

@@ -32,7 +32,6 @@ from .interfaces import (
     TaskGateway,
     UserGateway,
     UserSettingsGateway,
-    UserTaskActivityPublisher,
 )
 
 
@@ -226,22 +225,21 @@ class CollectUserActivityInteractor:
         self,
         settings_gateway: UserSettingsGateway,
         task_event_gateway: TaskEventGateway,
-        publisher: UserTaskActivityPublisher,
     ):
         self.settings_gateway = settings_gateway
         self.task_event_gateway = task_event_gateway
-        self.publisher = publisher
 
-    async def __call__(self) -> None:
+    async def __call__(self) -> list[UserTaskActivity]:
         end_ts = datetime.now(timezone.utc)
         start_ts = end_ts - timedelta(hours=24)
         user_ids = await self.settings_gateway.list_report_enabled_user_ids()
         if not user_ids:
-            return
+            return []
 
         events_by_user = await self.task_event_gateway.list_grouped_by_user(
             user_ids=user_ids, start_ts=start_ts, end_ts=end_ts
         )
+        activities: list[UserTaskActivity] = []
         for user_id in user_ids:
             events_by_task: dict[uuid.UUID, list[TaskActivityEvent]] = {}
             for event in events_by_user.get(user_id, []):
@@ -252,4 +250,5 @@ class CollectUserActivityInteractor:
                 user_id=user_id,
                 events=[TaskActivity(task_id=task_id, events=events) for task_id, events in events_by_task.items()],
             )
-            await self.publisher.publish(activity)
+            activities.append(activity)
+        return activities
