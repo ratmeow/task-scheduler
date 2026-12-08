@@ -14,6 +14,7 @@ from task_scheduler.domain.entities import (
     TaskCreatedDetails,
     TaskDeletedDetails,
     TaskEvent,
+    TaskEventDetails,
     TaskUpdatedDetails,
     User,
 )
@@ -100,7 +101,7 @@ class PgTaskGateway:
         self.db_session = db_session
 
     async def get_by_id(self, task_id: str) -> Task | None:
-        task = await self.db_session.get(Task, task_id)
+        task = await self.db_session.get(Task, task_id, with_for_update=True)
         return task
 
     async def list_by(self, filters: TaskListFilter, navigation: TaskListNavigation) -> list[Task]:
@@ -136,12 +137,6 @@ class PgTaskGateway:
 
 
 class PgTaskEventGateway:
-    _details_by_action = {
-        "created": TaskCreatedDetails,
-        "updated": TaskUpdatedDetails,
-        "deleted": TaskDeletedDetails,
-    }
-
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
@@ -180,8 +175,20 @@ class PgTaskEventGateway:
                 task_id=row.task_id,
                 user_id=row.user_id,
                 action=row.action,
-                details=self._details_by_action[row.action](**row.details),
+                details=self._read_details(row.action, row.details),
                 event_ts=row.event_ts,
             )
             events_by_user[event.user_id].append(event)
         return dict(events_by_user)
+
+    @staticmethod
+    def _read_details(action: str, details: dict) -> TaskEventDetails:
+        if action == "created":
+            return TaskCreatedDetails(**details)
+        if action == "deleted":
+            return TaskDeletedDetails()
+        return TaskUpdatedDetails(
+            field=details["field"],
+            old_value=details.get("old_value"),
+            new_value=details.get("new_value", details.get("value")),
+        )

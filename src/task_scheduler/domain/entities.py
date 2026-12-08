@@ -57,24 +57,24 @@ class Task:
 
 
 @dataclass(frozen=True)
-class TaskEventDetails:
+class TaskCreatedDetails:
     name: str
-
-
-@dataclass(frozen=True)
-class TaskCreatedDetails(TaskEventDetails):
     description: str | None
 
 
 @dataclass(frozen=True)
-class TaskUpdatedDetails(TaskEventDetails):
+class TaskUpdatedDetails:
     field: Literal["name", "description", "due_ts", "is_complete"]
-    value: str | bool | None
+    old_value: str | bool | None
+    new_value: str | bool | None
 
 
 @dataclass(frozen=True)
-class TaskDeletedDetails(TaskEventDetails):
+class TaskDeletedDetails:
     pass
+
+
+TaskEventDetails = TaskCreatedDetails | TaskUpdatedDetails | TaskDeletedDetails
 
 
 @dataclass

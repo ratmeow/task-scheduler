@@ -170,22 +170,26 @@ class UpdateTaskInteractor:
     def _apply_changes(task: Task, task_data: TaskUpdateData) -> list[TaskUpdatedDetails]:
         changes = []
         if task_data.name and task_data.name != task.name:
+            changes.append(TaskUpdatedDetails(field="name", old_value=task.name, new_value=task_data.name))
             task.name = task_data.name
-            changes.append(TaskUpdatedDetails(name=task.name, field="name", value=task.name))
 
         description = task_data.description or None
         if task_data.description is not None and description != task.description:
+            changes.append(TaskUpdatedDetails(field="description", old_value=task.description, new_value=description))
             task.description = description
-            changes.append(TaskUpdatedDetails(name=task.name, field="description", value=description))
 
         due_ts = task_data.due_ts
         if due_ts is not None and due_ts.astimezone(timezone.utc) != task.due_ts.astimezone(timezone.utc):
+            changes.append(
+                TaskUpdatedDetails(field="due_ts", old_value=task.due_ts.isoformat(), new_value=due_ts.isoformat())
+            )
             task.due_ts = due_ts
-            changes.append(TaskUpdatedDetails(name=task.name, field="due_ts", value=due_ts.isoformat()))
 
         if task_data.is_complete is not None and task_data.is_complete != task.is_complete:
+            changes.append(
+                TaskUpdatedDetails(field="is_complete", old_value=task.is_complete, new_value=task_data.is_complete)
+            )
             task.is_complete = task_data.is_complete
-            changes.append(TaskUpdatedDetails(name=task.name, field="is_complete", value=task.is_complete))
         return changes
 
 
@@ -203,7 +207,7 @@ class DeleteTaskInteractor:
             task_id=task.id,
             user_id=uuid.UUID(user_id),
             action="deleted",
-            details=TaskDeletedDetails(name=task.name),
+            details=TaskDeletedDetails(),
             event_ts=datetime.now(timezone.utc),
         )
         await self.task_gateway.delete(task=task)
