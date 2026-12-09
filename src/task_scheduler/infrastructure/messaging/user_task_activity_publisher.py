@@ -11,5 +11,5 @@ class KafkaUserTaskActivityPublisher:
     async def publish(self, activity: UserTaskActivity) -> None:
         await self._publisher.publish(
             to_jsonable_python(activity),
-            key=activity.email.encode("utf-8"),
+            key=activity.user.email.encode("utf-8"),
         )

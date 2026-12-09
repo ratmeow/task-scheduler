@@ -1,13 +1,20 @@
-from collections import defaultdict
 from dataclasses import asdict
-from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from task_scheduler.application.dto import TaskListFilter, TaskListNavigation, UserSettingsData, UserSettingsUpdateData
+from task_scheduler.application.dto import (
+    TaskEventListFilter,
+    TaskListFilter,
+    TaskListNavigation,
+    UserInfo,
+    UserSettingsData,
+    UserSettingsListFilter,
+    UserSettingsUpdateData,
+    UserSettingsWithUser,
+)
 from task_scheduler.application.exceptions import AlreadyExistsError, ApplicationError
 from task_scheduler.domain.entities import (
     Task,
@@ -57,15 +64,20 @@ class PgUserSettingsGateway:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    async def get_report_enabled_user_emails(self) -> dict[UUID, str]:
-        statement = (
-            select(UserSettingsRow.user_id, User.email)
-            .join(User, User.id == UserSettingsRow.user_id)
-            .where(UserSettingsRow.generate_report.is_(True))
-            .order_by(UserSettingsRow.user_id)
-        )
-        rows = await self.db_session.execute(statement)
-        return {row.user_id: row.email for row in rows}
+    async def list_by(self, filters: UserSettingsListFilter) -> list[UserSettingsWithUser]:
+        statement = select(UserSettingsRow, User.email, User.login).join(User, User.id == UserSettingsRow.user_id)
+        if filters.generate_report is not None:
+            statement = statement.where(UserSettingsRow.generate_report.is_(filters.generate_report))
+        rows = await self.db_session.execute(statement.order_by(UserSettingsRow.user_id))
+        return [
+            UserSettingsWithUser(
+                user_id=settings.user_id,
+                generate_report=settings.generate_report,
+                report_time=settings.report_time,
+                user=UserInfo(email=email, name=login),
+            )
+            for settings, email, login in rows
+        ]
 
     async def create(self, settings: UserSettingsData) -> None:
         await self.db_session.execute(insert(UserSettingsRow).values(**asdict(settings)))
@@ -108,14 +120,23 @@ class PgTaskGateway:
         query = select(Task)
         if filters.user_id:
             query = query.where(Task.user_id == filters.user_id)
+        if filters.user_ids is not None:
+            query = query.where(Task.user_id.in_(filters.user_ids))
         if filters.name:
             query = query.where(Task.name.ilike(f"%{filters.name}%"))
         if filters.is_complete is not None:
             query = query.where(Task.is_complete == filters.is_complete)
+        if filters.due_ts_from is not None:
+            query = query.where(Task.due_ts >= filters.due_ts_from)
+        if filters.due_ts_before is not None:
+            query = query.where(Task.due_ts < filters.due_ts_before)
         query = (
             query.limit(navigation.limit)
             .offset(navigation.offset)
-            .order_by(navigation.sort_column.desc() if navigation.sort_desc else navigation.sort_column.asc())
+            .order_by(
+                navigation.sort_column.desc() if navigation.sort_desc else navigation.sort_column.asc(),
+                Task.id,
+            )
         )
         result = await self.db_session.execute(query)
         return result.scalars().all()
@@ -152,25 +173,24 @@ class PgTaskEventGateway:
             )
         )
 
-    async def list_grouped_by_user(
-        self, user_ids: list[UUID], start_ts: datetime, end_ts: datetime
-    ) -> dict[UUID, list[TaskEvent]]:
-        statement = (
-            select(
-                TaskEvent.id,
-                TaskEvent.task_id,
-                TaskEvent.user_id,
-                TaskEvent.action,
-                TaskEvent.details,
-                TaskEvent.event_ts,
-            )
-            .where(TaskEvent.user_id.in_(user_ids), TaskEvent.event_ts.between(start_ts, end_ts))
-            .order_by(TaskEvent.event_ts, TaskEvent.id)
+    async def list_by(self, filters: TaskEventListFilter) -> list[TaskEvent]:
+        statement = select(
+            TaskEvent.id,
+            TaskEvent.task_id,
+            TaskEvent.user_id,
+            TaskEvent.action,
+            TaskEvent.details,
+            TaskEvent.event_ts,
         )
-        rows = await self.db_session.execute(statement)
-        events_by_user: defaultdict[UUID, list[TaskEvent]] = defaultdict(list)
-        for row in rows:
-            event = TaskEvent(
+        if filters.user_ids is not None:
+            statement = statement.where(TaskEvent.user_id.in_(filters.user_ids))
+        if filters.event_ts_from is not None:
+            statement = statement.where(TaskEvent.event_ts >= filters.event_ts_from)
+        if filters.event_ts_through is not None:
+            statement = statement.where(TaskEvent.event_ts <= filters.event_ts_through)
+        rows = await self.db_session.execute(statement.order_by(TaskEvent.event_ts, TaskEvent.id))
+        return [
+            TaskEvent(
                 id=row.id,
                 task_id=row.task_id,
                 user_id=row.user_id,
@@ -178,8 +198,8 @@ class PgTaskEventGateway:
                 details=self._read_details(row.action, row.details),
                 event_ts=row.event_ts,
             )
-            events_by_user[event.user_id].append(event)
-        return dict(events_by_user)
+            for row in rows
+        ]
 
     @staticmethod
     def _read_details(action: str, details: dict) -> TaskEventDetails:

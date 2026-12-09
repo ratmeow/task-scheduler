@@ -1,12 +1,14 @@
-from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
 from task_scheduler.application.dto import (
+    TaskEventListFilter,
     TaskListFilter,
     TaskListNavigation,
     UserSettingsData,
+    UserSettingsListFilter,
     UserSettingsUpdateData,
+    UserSettingsWithUser,
 )
 from task_scheduler.domain.entities import Task, TaskEvent, User
 
@@ -42,7 +44,7 @@ class UserGateway(Protocol):
 
 
 class UserSettingsGateway(Protocol):
-    async def get_report_enabled_user_emails(self) -> dict[UUID, str]:
+    async def list_by(self, filters: UserSettingsListFilter) -> list[UserSettingsWithUser]:
         pass
 
     async def create(self, settings: UserSettingsData) -> None:
@@ -73,7 +75,5 @@ class TaskEventGateway(Protocol):
     async def save(self, event: TaskEvent) -> None:
         pass
 
-    async def list_grouped_by_user(
-        self, user_ids: list[UUID], start_ts: datetime, end_ts: datetime
-    ) -> dict[UUID, list[TaskEvent]]:
+    async def list_by(self, filters: TaskEventListFilter) -> list[TaskEvent]:
         pass

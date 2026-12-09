@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
 
@@ -37,7 +37,6 @@ class UserSettingsUpdateData:
 class TaskActivityEvent:
     action: Literal["created", "updated", "deleted"]
     details: TaskEventDetails
-    event_ts: datetime
 
 
 @dataclass(frozen=True)
@@ -47,9 +46,49 @@ class TaskActivity:
 
 
 @dataclass(frozen=True)
-class UserTaskActivity:
+class UserInfo:
     email: str
-    events: list[TaskActivity]
+    name: str
+
+
+@dataclass(frozen=True)
+class UserSettingsListFilter:
+    generate_report: bool | None = None
+
+
+@dataclass(frozen=True)
+class UserSettingsWithUser(UserSettingsData):
+    user: UserInfo
+
+
+@dataclass(frozen=True)
+class TaskEventListFilter:
+    user_ids: list[UUID] | None = None
+    event_ts_from: datetime | None = None
+    event_ts_through: datetime | None = None
+
+
+@dataclass(frozen=True)
+class TaskCompleteStatistics:
+    completed: int
+    remaining: int
+    overdue: int
+
+
+@dataclass(frozen=True)
+class TaskDeadline:
+    name: str
+    due_ts: datetime
+
+
+@dataclass(frozen=True)
+class UserTaskActivity:
+    report_date: date
+    user: UserInfo
+    monthly_statistics: TaskCompleteStatistics
+    activity: list[TaskActivity]
+    overdue_tasks: list[TaskDeadline]
+    upcoming_tasks: list[TaskDeadline]
 
 
 @dataclass(frozen=True)
@@ -92,6 +131,7 @@ class TaskListNavigation:
 class TaskListFilter:
     user_id: str | None
     name: str | None
-    # created_ts: datetime | None
-    # due_ts: datetime | None
     is_complete: bool | None
+    user_ids: list[UUID] | None = None
+    due_ts_from: datetime | None = None
+    due_ts_before: datetime | None = None

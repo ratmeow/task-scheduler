@@ -14,13 +14,17 @@ from task_scheduler.domain.entities import (
 from .dto import (
     TaskActivity,
     TaskActivityEvent,
+    TaskCompleteStatistics,
     TaskCreateData,
+    TaskDeadline,
+    TaskEventListFilter,
     TaskListFilter,
     TaskListNavigation,
     TaskUpdateData,
     UserLoginData,
     UserRegisterData,
     UserSettingsData,
+    UserSettingsListFilter,
     UserSettingsUpdateData,
     UserTaskActivity,
 )
@@ -229,30 +233,88 @@ class CollectUserActivityInteractor:
         self,
         settings_gateway: UserSettingsGateway,
         task_event_gateway: TaskEventGateway,
+        task_gateway: TaskGateway,
     ):
         self.settings_gateway = settings_gateway
         self.task_event_gateway = task_event_gateway
+        self.task_gateway = task_gateway
 
     async def __call__(self) -> list[UserTaskActivity]:
-        end_ts = datetime.now(timezone.utc)
-        start_ts = end_ts - timedelta(hours=24)
-        emails_by_user_id = await self.settings_gateway.get_report_enabled_user_emails()
-        if not emails_by_user_id:
+        now = datetime.now(timezone.utc)
+        previous_day = now - timedelta(hours=24)
+        next_day = now + timedelta(hours=24)
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        month_end = (month_start + timedelta(days=31)).replace(day=1)
+
+        user_settings = await self.settings_gateway.list_by(filters=UserSettingsListFilter(generate_report=True))
+        if not user_settings:
             return []
 
-        events_by_user = await self.task_event_gateway.list_grouped_by_user(
-            user_ids=list(emails_by_user_id), start_ts=start_ts, end_ts=end_ts
+        user_ids = [settings.user_id for settings in user_settings]
+        events = await self.task_event_gateway.list_by(
+            filters=TaskEventListFilter(user_ids=user_ids, event_ts_from=previous_day, event_ts_through=now)
         )
-        activities: list[UserTaskActivity] = []
-        for user_id, email in emails_by_user_id.items():
-            events_by_task: dict[uuid.UUID, list[TaskActivityEvent]] = {}
+        events_by_user = {}
+        for event in events:
+            events_by_user.setdefault(event.user_id, []).append(event)
+
+        tasks = await self.task_gateway.list_by(
+            filters=TaskListFilter(
+                user_id=None,
+                name=None,
+                is_complete=None,
+                user_ids=user_ids,
+                due_ts_from=min(previous_day, month_start),
+                due_ts_before=max(next_day, month_end),
+            ),
+            navigation=TaskListNavigation(sort_by="due_ts", limit=None, offset=None),
+        )
+        tasks_by_user = {}
+        for task in tasks:
+            tasks_by_user.setdefault(task.user_id, []).append(task)
+
+        activities = []
+        for settings in user_settings:
+            user_id = settings.user_id
+            events_by_task = {}
             for event in events_by_user.get(user_id, []):
                 events_by_task.setdefault(event.task_id, []).append(
-                    TaskActivityEvent(action=event.action, details=event.details, event_ts=event.event_ts)
+                    TaskActivityEvent(action=event.action, details=event.details)
                 )
-            activity = UserTaskActivity(
-                email=email,
-                events=[TaskActivity(task_id=task_id, events=events) for task_id, events in events_by_task.items()],
+
+            completed = 0
+            remaining = 0
+            overdue = 0
+            overdue_tasks = []
+            upcoming_tasks = []
+            for task in tasks_by_user.get(user_id, []):
+                due_ts = task.due_ts.astimezone(timezone.utc)
+                due_this_month = month_start <= due_ts < month_end
+                if task.is_complete:
+                    if due_this_month:
+                        completed += 1
+                    continue
+                if due_this_month:
+                    remaining += 1
+                    if due_ts < now:
+                        overdue += 1
+                if previous_day <= due_ts < now:
+                    overdue_tasks.append(TaskDeadline(name=task.name, due_ts=due_ts))
+                elif now <= due_ts < next_day:
+                    upcoming_tasks.append(TaskDeadline(name=task.name, due_ts=due_ts))
+
+            activities.append(
+                UserTaskActivity(
+                    report_date=now.date(),
+                    user=settings.user,
+                    monthly_statistics=TaskCompleteStatistics(
+                        completed=completed, remaining=remaining, overdue=overdue
+                    ),
+                    activity=[
+                        TaskActivity(task_id=task_id, events=events) for task_id, events in events_by_task.items()
+                    ],
+                    overdue_tasks=overdue_tasks,
+                    upcoming_tasks=upcoming_tasks,
+                )
             )
-            activities.append(activity)
         return activities
