@@ -24,12 +24,9 @@ from task_scheduler.application.interactors import (
     UpdateTaskInteractor,
     UpdateUserSettingsInteractor,
 )
-from task_scheduler.infrastructure.idp.provider import IdentityProvider
-
-from ..infrastructure.interfaces import EmailPublisher
-from .cookie_manager import TokenCookieManager
-from .exceptions import UnauthorizedError
-from .schemas import (
+from task_scheduler.controllers.http.cookie_manager import TokenCookieManager
+from task_scheduler.controllers.http.exceptions import UnauthorizedError
+from task_scheduler.controllers.http.schemas import (
     TaskCreateRequest,
     TaskFiltersRequest,
     TaskResponse,
@@ -39,6 +36,8 @@ from .schemas import (
     UserSettingsResponse,
     UserSettingsUpdateRequest,
 )
+from task_scheduler.infrastructure.idp.provider import IdentityProvider
+from task_scheduler.infrastructure.interfaces import EmailPublisher
 
 router = APIRouter(prefix="/api")
 

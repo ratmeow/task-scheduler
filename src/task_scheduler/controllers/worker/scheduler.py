@@ -3,7 +3,7 @@ from celery.schedules import crontab
 from kombu import Exchange, Queue
 
 from task_scheduler.config import RabbitMQConfig
-from task_scheduler.worker.const import COLLECT_TASK_NAME
+from task_scheduler.controllers.worker.const import COLLECT_TASK_NAME
 
 
 def create_scheduler_app(config: RabbitMQConfig) -> Celery:
@@ -26,7 +26,7 @@ def create_scheduler_app(config: RabbitMQConfig) -> Celery:
         beat_schedule={
             COLLECT_TASK_NAME: {
                 "task": COLLECT_TASK_NAME,
-                "schedule": crontab(hour=0, minute=0),
+                "schedule": crontab(hour=16, minute=51),
                 "options": {"ignore_result": True},
             },
         },

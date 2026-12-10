@@ -60,6 +60,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT"
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
     healthcheck:
       test: [ "CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "dev-kafka:19092", "--list" ]
       interval: 10s
@@ -136,6 +137,17 @@ services:
     volumes:
       - ./src:/app/src
       - dev-beat-data:/var/lib/celery
+
+  dev-summarizator:
+    build: ./summarizator
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: dev-kafka:19092
+      KAFKA_USER_TASK_ACTIVITY_TOPIC: "${KAFKA_USER_TASK_ACTIVITY_TOPIC:-user-task-activity}"
+      KAFKA_GENERATED_REPORTS_TOPIC: "${KAFKA_GENERATED_REPORTS_TOPIC:-generated-reports}"
+      KAFKA_SUMMARIZATOR_GROUP_ID: "${KAFKA_SUMMARIZATOR_GROUP_ID:-summarizator}"
+    depends_on:
+      dev-kafka:
+        condition: service_healthy
 
   dev-frontend:
     build: ./frontend

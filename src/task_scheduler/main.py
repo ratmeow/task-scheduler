@@ -11,13 +11,13 @@ from fastapi import FastAPI
 from kombu import Exchange, Queue
 
 from task_scheduler.config import Config, RabbitMQConfig
+from task_scheduler.controllers.http.exceptions import register_exception_handlers
+from task_scheduler.controllers.http.handlers import router
+from task_scheduler.controllers.worker.const import COLLECT_TASK_NAME
+from task_scheduler.controllers.worker.runtime import CeleryRuntime
+from task_scheduler.controllers.worker.scheduler import create_scheduler_app
+from task_scheduler.controllers.worker.tasks import CollectUserActivityTask, SendEmailTask
 from task_scheduler.ioc import AppProvider
-from task_scheduler.presentation.exceptions import register_exception_handlers
-from task_scheduler.presentation.handlers import router
-from task_scheduler.worker.const import COLLECT_TASK_NAME
-from task_scheduler.worker.runtime import CeleryRuntime
-from task_scheduler.worker.scheduler import create_scheduler_app
-from task_scheduler.worker.tasks import CollectUserActivityTask, SendEmailTask
 
 
 def create_app():

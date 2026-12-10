@@ -1,4 +1,4 @@
-.PHONY: test-local test-docker infra-up infra-down start-app start-worker
+.PHONY: test-local test-docker infra-up infra-down start-app start-worker start-summarizator
 .PHONY: dev-infra-up dev-infra-down dev-infra-logs dev-run dev-local dev-docker
 .PHONY: prod-up prod-down
 .PHONY: test-infra-up test-infra-down
@@ -37,3 +37,6 @@ start-app:
 
 start-worker:
 	export $$(cat dev.env | xargs) && python -c 'from task_scheduler.main import create_async_worker; create_async_worker()'
+
+start-summarizator:
+	export $$(cat dev.env | xargs) && poetry -C summarizator run faststream run summarizator.main:create_app --factory

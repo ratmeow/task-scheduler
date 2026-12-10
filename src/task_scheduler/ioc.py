@@ -27,6 +27,8 @@ from task_scheduler.application.interfaces import (
     UserSettingsGateway,
 )
 from task_scheduler.config import Config
+from task_scheduler.controllers.http.cookie_manager import TokenCookieManager
+from task_scheduler.controllers.worker.const import SEND_EMAIL_TASK_NAME
 from task_scheduler.infrastructure.database.gateway import (
     PgTaskEventGateway,
     PgTaskGateway,
@@ -43,8 +45,6 @@ from task_scheduler.infrastructure.interfaces import EmailPublisher, EmailSender
 from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher
 from task_scheduler.infrastructure.messaging.email_sender import ResendEmailSender
 from task_scheduler.infrastructure.messaging.user_task_activity_publisher import KafkaUserTaskActivityPublisher
-from task_scheduler.presentation.cookie_manager import TokenCookieManager
-from task_scheduler.worker.const import SEND_EMAIL_TASK_NAME
 
 
 class AppProvider(Provider):

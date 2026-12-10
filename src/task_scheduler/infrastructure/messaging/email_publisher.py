@@ -1,7 +1,7 @@
 from celery import Celery
 from starlette.concurrency import run_in_threadpool
 
-from task_scheduler.worker.const import SEND_EMAIL_TASK_NAME
+from task_scheduler.controllers.worker.const import SEND_EMAIL_TASK_NAME
 
 
 class CeleryEmailPublisher:
