@@ -1,8 +1,7 @@
-from json import loads
-
 from dishka_faststream import FromDishka, inject
 from faststream.kafka import KafkaMessage, KafkaResponse, KafkaRouter
 from faststream.middlewares import AckPolicy
+from summarizator.application.dto import UserTaskActivity
 from summarizator.application.interactors import GenerateReportInteractor
 from summarizator.config import KafkaConfig
 
@@ -23,7 +22,8 @@ def create_router(config: KafkaConfig) -> KafkaRouter:
         message: KafkaMessage,
         interactor: FromDishka[GenerateReportInteractor],
     ) -> KafkaResponse:
-        await interactor(loads(message.body))
-        return KafkaResponse(message.body, key=message.raw_message.key, headers=message.raw_headers)
+        activity = UserTaskActivity.model_validate_json(message.body)
+        report = await interactor(activity)
+        return KafkaResponse(report.model_dump(mode="json"), key=message.raw_message.key, headers=message.raw_headers)
 
     return router

@@ -62,7 +62,7 @@ class IdentityProvider:
         token_hash = self.hash_token(token=token)
         await self.token_storage.delete(token_key=token_hash)
 
-    async def rotate_refresh_token(self, token: str) -> (str, str):
+    async def rotate_refresh_token(self, token: str) -> tuple[str, str]:
         token_hash = self.hash_token(token=token)
         try:
             user_id = await self.token_storage.get(token_key=token_hash)
