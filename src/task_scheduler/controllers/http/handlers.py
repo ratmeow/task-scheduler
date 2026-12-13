@@ -64,7 +64,11 @@ async def register_user(
 ):
     user = await use_case(register_data=UserRegisterData(email=data.email, login=data.login, password=data.password))
 
-    await email_publisher.publish(email=user.email, text=f"Welcome to task scheduler dear {user.login}")
+    await email_publisher.publish(
+        notification_type="welcome",
+        recipient=user.email,
+        context={"login": user.login},
+    )
 
     access_token = idp.create_access_token(user_id=str(user.id))
     refresh_token = await idp.create_refresh_token(user_id=str(user.id))

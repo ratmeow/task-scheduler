@@ -10,15 +10,15 @@ class ResendEmailSender:
     def __init__(self, config: EmailClientConfig) -> None:
         self.config = config
 
-    async def send(self, email: str, text: str) -> None:
-        await to_thread(self._send, email, text)
+    async def send(self, recipient: str, content: str) -> None:
+        await to_thread(self._send, recipient, content)
 
-    def _send(self, email: str, text: str) -> None:
+    def _send(self, recipient: str, content: str) -> None:
         message = EmailMessage()
         message["From"] = self.config.sender
-        message["To"] = email
+        message["To"] = recipient
         message["Subject"] = "Task Scheduler"
-        message.set_content(f"<h1>{text}!</h1>", subtype="html")
+        message.set_content(content, subtype="html")
         with SMTP_SSL(
             host=self.config.smtp_host,
             port=self.config.smtp_port,
