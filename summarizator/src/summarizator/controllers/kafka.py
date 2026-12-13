@@ -24,6 +24,8 @@ def create_router(config: KafkaConfig) -> KafkaRouter:
     ) -> KafkaResponse:
         activity = UserTaskActivity.model_validate_json(message.body)
         report = await interactor(activity)
-        return KafkaResponse(report.model_dump(mode="json"), key=message.raw_message.key, headers=message.raw_headers)
+        return KafkaResponse(
+            body=report.model_dump(mode="json"), key=message.raw_message.key, headers=message.raw_headers
+        )
 
     return router

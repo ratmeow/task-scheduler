@@ -9,11 +9,11 @@ from summarizator.ioc import SummarizatorProvider
 
 
 def create_app(config: Config | None = None) -> FastStream:
-    kafka = (config or Config()).kafka
-    broker = KafkaBroker(kafka.bootstrap_servers, acks="all")
-    broker.include_router(create_router(kafka))
+    config = config or Config()
+    broker = KafkaBroker(config.kafka.bootstrap_servers, acks="all")
+    broker.include_router(create_router(config.kafka))
 
     app = FastStream(broker)
-    container = make_async_container(SummarizatorProvider())
+    container = make_async_container(SummarizatorProvider(), context={Config: config})
     setup_dishka(container, app=app, finalize_container=True)
     return app

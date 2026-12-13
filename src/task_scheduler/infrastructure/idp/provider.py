@@ -27,14 +27,18 @@ class IdentityProvider:
             "jti": str(uuid4()),
         }
         token = jwt.encode(
-            payload=payload, key=self.settings.access_token_secret, algorithm=self.settings.access_token_alg
+            payload=payload,
+            key=self.settings.access_token_secret.get_secret_value(),
+            algorithm=self.settings.access_token_alg,
         )
         return token
 
     def validate_access_token(self, token: str) -> str:
         try:
             payload = jwt.decode(
-                jwt=token, key=self.settings.access_token_secret, algorithms=[self.settings.access_token_alg]
+                jwt=token,
+                key=self.settings.access_token_secret.get_secret_value(),
+                algorithms=[self.settings.access_token_alg],
             )
             return payload["sub"]
         except jwt.ExpiredSignatureError:

@@ -25,5 +25,5 @@ class ResendEmailSender:
             timeout=10.0,
             context=ssl.create_default_context(),
         ) as client:
-            client.login("resend", self.config.api_key)
+            client.login("resend", self.config.api_key.get_secret_value())
             client.send_message(message)

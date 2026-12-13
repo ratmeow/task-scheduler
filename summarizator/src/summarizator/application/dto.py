@@ -2,12 +2,12 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel
 
 
 class TaskActivityEvent(BaseModel):
     action: Literal["created", "updated", "deleted"]
-    details: dict[str, JsonValue]
+    details: dict
 
 
 class TaskActivity(BaseModel):

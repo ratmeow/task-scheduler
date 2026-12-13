@@ -1,6 +1,6 @@
 from os import environ
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 
 class KafkaConfig(BaseModel):
@@ -12,5 +12,11 @@ class KafkaConfig(BaseModel):
     group_id: str = Field(default="summarizator", validation_alias="KAFKA_SUMMARIZATOR_GROUP_ID")
 
 
+class OpenRouterConfig(BaseModel):
+    model: str = Field(validation_alias="OPENROUTER_MODEL")
+    api_key: SecretStr = Field(validation_alias="OPENROUTER_API_KEY")
+
+
 class Config(BaseModel):
     kafka: KafkaConfig = Field(default_factory=lambda: KafkaConfig(**environ))
+    openrouter: OpenRouterConfig = Field(default_factory=lambda: OpenRouterConfig(**environ))

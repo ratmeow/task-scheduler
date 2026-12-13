@@ -145,6 +145,8 @@ services:
       KAFKA_USER_TASK_ACTIVITY_TOPIC: "${KAFKA_USER_TASK_ACTIVITY_TOPIC:-user-task-activity}"
       KAFKA_GENERATED_REPORTS_TOPIC: "${KAFKA_GENERATED_REPORTS_TOPIC:-generated-reports}"
       KAFKA_SUMMARIZATOR_GROUP_ID: "${KAFKA_SUMMARIZATOR_GROUP_ID:-summarizator}"
+      OPENROUTER_MODEL: "${OPENROUTER_MODEL:-}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
     depends_on:
       dev-kafka:
         condition: service_healthy
