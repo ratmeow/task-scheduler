@@ -8,6 +8,9 @@ from celery.signals import (
 from dishka import make_async_container
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
+from faststream import FastStream
+from faststream.kafka import KafkaBroker, KafkaMessage
+from faststream.middlewares import AckPolicy
 from kombu import Exchange, Queue
 
 from task_scheduler.config import Config, RabbitMQConfig
@@ -17,10 +20,12 @@ from task_scheduler.controllers.worker.const import COLLECT_TASK_NAME
 from task_scheduler.controllers.worker.runtime import CeleryRuntime
 from task_scheduler.controllers.worker.scheduler import create_scheduler_app
 from task_scheduler.controllers.worker.tasks import CollectUserActivityTask, SendEmailTask
+from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher, create_email_celery
+from task_scheduler.infrastructure.messaging.report import GeneratedReport
 from task_scheduler.ioc import AppProvider
 
 
-def create_app():
+def create_app() -> FastAPI:
     config = Config()
 
     app = FastAPI()
@@ -29,6 +34,30 @@ def create_app():
 
     container = make_async_container(AppProvider(), context={Config: config})
     setup_dishka(container=container, app=app)
+    return app
+
+
+def create_faststream_report_app() -> FastStream:
+    config = Config()
+    celery = create_email_celery(config.rabbitmq)
+    publisher = CeleryEmailPublisher(celery)
+    broker = KafkaBroker(config.kafka.bootstrap_servers)
+
+    @broker.subscriber(
+        config.kafka.generated_reports_topic,
+        group_id=config.kafka.report_email_group_id,
+        auto_offset_reset="earliest",
+        ack_policy=AckPolicy.ACK_FIRST,
+        no_reply=True,
+    )
+    async def handle_generated_report(message: KafkaMessage) -> None:
+        report = GeneratedReport.model_validate_json(message.body)
+        await publisher.publish(
+            notification_type="report", recipient=report.user.email, context=report.model_dump(mode="json")
+        )
+
+    app = FastStream(broker)
+    app.after_shutdown(celery.close)
     return app
 
 
@@ -41,7 +70,6 @@ def create_async_worker() -> Celery:
         set_as_current=False,
     )
     app.conf.task_queues = (
-        # Drain email tasks published before the dedicated queue was introduced.
         Queue("celery"),
         Queue(
             rabbitmq.email_queue,

@@ -48,6 +48,8 @@ class KafkaConfig(BaseModel):
     user_task_activity_topic: str = Field(
         default="user-task-activity", validation_alias="KAFKA_USER_TASK_ACTIVITY_TOPIC"
     )
+    generated_reports_topic: str = Field(default="generated-reports", validation_alias="KAFKA_GENERATED_REPORTS_TOPIC")
+    report_email_group_id: str = Field(default="report-email", validation_alias="KAFKA_REPORT_EMAIL_GROUP_ID")
 
 
 class EmailClientConfig(BaseModel):

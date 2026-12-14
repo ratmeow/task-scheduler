@@ -1,4 +1,4 @@
-.PHONY: test-local test-docker infra-up infra-down start-app start-worker start-summarizator
+.PHONY: test-local test-docker infra-up infra-down start-app start-worker start-summarizator start-report-email
 .PHONY: dev-infra-up dev-infra-down dev-infra-logs dev-run dev-local dev-docker
 .PHONY: prod-up prod-down
 .PHONY: test-infra-up test-infra-down
@@ -40,3 +40,6 @@ start-worker:
 
 start-summarizator:
 	export $$(cat dev.env | xargs) && poetry -C summarizator run faststream run summarizator.main:create_app --factory
+
+start-report-email:
+	export $$(cat dev.env | xargs) && faststream run task_scheduler.main:create_faststream_report_app --factory

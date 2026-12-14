@@ -151,6 +151,27 @@ services:
       dev-kafka:
         condition: service_healthy
 
+  dev-report-email:
+    build: *dev-python-build
+    command: ["faststream", "run", "task_scheduler.main:create_faststream_report_app", "--factory"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: dev-kafka:19092
+      KAFKA_GENERATED_REPORTS_TOPIC: "${KAFKA_GENERATED_REPORTS_TOPIC:-generated-reports}"
+      KAFKA_REPORT_EMAIL_GROUP_ID: "${KAFKA_REPORT_EMAIL_GROUP_ID:-report-email}"
+      RABBITMQ_HOST: dev-rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
+      EMAIL_QUEUE: "${EMAIL_QUEUE:-emails}"
+    depends_on:
+      dev-kafka:
+        condition: service_healthy
+      dev-rabbitmq:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+
   dev-frontend:
     build: ./frontend
     ports:

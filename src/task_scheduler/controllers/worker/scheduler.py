@@ -26,7 +26,7 @@ def create_scheduler_app(config: RabbitMQConfig) -> Celery:
         beat_schedule={
             COLLECT_TASK_NAME: {
                 "task": COLLECT_TASK_NAME,
-                "schedule": crontab(hour=16, minute=51),
+                "schedule": crontab(hour=23, minute=59),
                 "options": {"ignore_result": True},
             },
         },

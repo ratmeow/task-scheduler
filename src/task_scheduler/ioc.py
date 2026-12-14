@@ -28,7 +28,6 @@ from task_scheduler.application.interfaces import (
 )
 from task_scheduler.config import Config
 from task_scheduler.controllers.http.cookie_manager import TokenCookieManager
-from task_scheduler.controllers.worker.const import SEND_EMAIL_TASK_NAME
 from task_scheduler.infrastructure.database.gateway import (
     PgTaskEventGateway,
     PgTaskGateway,
@@ -42,7 +41,7 @@ from task_scheduler.infrastructure.idp.interfaces import TokenStorage
 from task_scheduler.infrastructure.idp.provider import IdentityProvider
 from task_scheduler.infrastructure.idp.redis_storage import RedisTokenStorage
 from task_scheduler.infrastructure.interfaces import EmailPublisher, EmailSender, UserTaskActivityPublisher
-from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher
+from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher, create_email_celery
 from task_scheduler.infrastructure.messaging.email_sender import ResendEmailSender
 from task_scheduler.infrastructure.messaging.user_task_activity_publisher import KafkaUserTaskActivityPublisher
 
@@ -107,17 +106,8 @@ class AppProvider(Provider):
 
     @provide(scope=Scope.APP)
     def get_celery(self, config: Config) -> Iterator[Celery]:
-        celery = Celery(
-            main="app",
-            broker=config.rabbitmq.amqp_url,
-            set_as_current=False,
-        )
-        celery.conf.task_routes = {SEND_EMAIL_TASK_NAME: {"queue": config.rabbitmq.email_queue}}
-
-        try:
+        with create_email_celery(config.rabbitmq) as celery:
             yield celery
-        finally:
-            celery.close()
 
     @provide(scope=Scope.APP)
     def email_publisher(self, celery: Celery) -> EmailPublisher:
