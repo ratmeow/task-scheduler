@@ -21,7 +21,7 @@ from task_scheduler.controllers.worker.runtime import CeleryRuntime
 from task_scheduler.controllers.worker.scheduler import create_scheduler_app
 from task_scheduler.controllers.worker.tasks import CollectUserActivityTask, SendEmailTask
 from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher, create_email_celery
-from task_scheduler.infrastructure.messaging.report import GeneratedReport
+from task_scheduler.infrastructure.messaging.schemas import GeneratedReport
 from task_scheduler.ioc import AppProvider
 
 
