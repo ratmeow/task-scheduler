@@ -13,7 +13,7 @@ from faststream.kafka import KafkaBroker, KafkaMessage
 from faststream.middlewares import AckPolicy
 from kombu import Exchange, Queue
 
-from task_scheduler.config import Config, RabbitMQConfig
+from task_scheduler.config import Config, KafkaConfig, RabbitMQConfig
 from task_scheduler.controllers.http.exceptions import register_exception_handlers
 from task_scheduler.controllers.http.handlers import router
 from task_scheduler.controllers.worker.const import COLLECT_TASK_NAME
@@ -38,14 +38,15 @@ def create_app() -> FastAPI:
 
 
 def create_faststream_report_app() -> FastStream:
-    config = Config()
-    celery = create_email_celery(config.rabbitmq)
+    kafka = KafkaConfig(**environ)
+    rabbitmq = RabbitMQConfig(**environ)
+    celery = create_email_celery(rabbitmq)
     publisher = CeleryEmailPublisher(celery)
-    broker = KafkaBroker(config.kafka.bootstrap_servers)
+    broker = KafkaBroker(kafka.bootstrap_servers)
 
     @broker.subscriber(
-        config.kafka.generated_reports_topic,
-        group_id=config.kafka.report_email_group_id,
+        kafka.generated_reports_topic,
+        group_id=kafka.report_email_group_id,
         auto_offset_reset="earliest",
         ack_policy=AckPolicy.ACK_FIRST,
         no_reply=True,
