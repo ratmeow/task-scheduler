@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, message, SessionChangedError } from './api'
 import type { Task } from './api'
+import { AccountMenu } from './AccountMenu'
 import { TaskDialog } from './TaskDialog'
 import type { TaskDialogMode } from './TaskDialog'
 
@@ -112,6 +113,7 @@ export function TaskWorkspace() {
   useEffect(() => {
     if (dialog || loggingOut) return
     function focusSearch(event: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return
       if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       event.preventDefault()
       if (window.matchMedia(narrowScreen).matches && detailId) {
@@ -160,7 +162,7 @@ export function TaskWorkspace() {
 
   async function mutate(
     operation: () => Promise<unknown>,
-    notice: string,
+    notice: string | undefined,
     onError: (message: string) => void = setActionError,
     onSuccess?: () => void,
   ) {
@@ -173,7 +175,7 @@ export function TaskWorkspace() {
       if (!active.current) return
       onSuccess?.()
       setDialog(undefined)
-      setSuccess(notice)
+      if (notice) setSuccess(notice)
       setListRevision(value => value + 1)
     } catch (error) {
       if (!active.current || error instanceof SessionChangedError) return
@@ -194,7 +196,7 @@ export function TaskWorkspace() {
     try {
       await mutate(
         () => api.updateTask(task.task_id, { is_complete: completion.is_complete }),
-        completion.is_complete ? 'Task completed.' : 'Task reopened.',
+        undefined,
         setActionError,
         () => setResult(page => {
           if (!page || !('tasks' in page)) return page
@@ -236,12 +238,7 @@ export function TaskWorkspace() {
           {viewLabels[filter]}
         </button>)}
       </nav>
-      <div className="sidebar-footer">
-        <button className="quiet logout" disabled={loggingOut} onClick={() => void logout()}>
-          <span className="icon icon-logout" aria-hidden="true" />
-          <span>{loggingOut ? 'Logging out…' : 'Log out'}</span>
-        </button>
-      </div>
+      <AccountMenu loggingOut={loggingOut} logout={logout} />
     </aside>
     <main className={detailId ? 'workspace detail-open' : 'workspace'} id="content">
       <div className="workspace-list">

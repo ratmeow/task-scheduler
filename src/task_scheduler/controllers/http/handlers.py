@@ -154,10 +154,10 @@ async def user_settings_update(
     idp: FromDishka[IdentityProvider],
     access_token: AccessToken,
 ) -> UserSettingsResponse:
-    user_id = idp.validate_access_token(token=access_token)
+    user_id = UUID(idp.validate_access_token(token=access_token))
     settings = await use_case(
         changes=UserSettingsUpdateData(
-            user_id=UUID(user_id), generate_report=data.generate_report, report_time=data.report_time
+            user_id=user_id, generate_report=data.generate_report, report_time=data.report_time
         )
     )
     return UserSettingsResponse(

@@ -15,7 +15,18 @@ export type Task = {
 type TaskFields = Pick<Task, 'name' | 'description' | 'due_ts'>
 export type TaskChanges = Partial<TaskFields & Pick<Task, 'is_complete'>>
 
-function json(method: string, body: TaskChanges): RequestInit {
+type UserSettings = {
+  generate_report: boolean
+  report_time: string
+}
+
+export type UserProfile = {
+  login: string
+  email: string
+  settings: UserSettings
+}
+
+function json(method: string, body: TaskChanges | Pick<UserSettings, 'generate_report'>): RequestInit {
   return { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }
 }
 
@@ -96,6 +107,14 @@ export class SessionClient {
     const result = await this.authenticated(`/tasks?${query}`)
     if (!Array.isArray(result)) throw new ApiError('The server returned an unexpected response. Please try again.')
     return result
+  }
+
+  async user(): Promise<UserProfile> {
+    return await this.authenticated('/user') as UserProfile
+  }
+
+  async updateDailyReports(generateReport: boolean): Promise<UserSettings> {
+    return await this.authenticated('/user/settings', json('PATCH', { generate_report: generateReport })) as UserSettings
   }
 
   createTask(fields: TaskFields) {
