@@ -11,7 +11,7 @@ from task_scheduler.application.interactors import (
     CollectUserActivityInteractor,
     CreateTaskInteractor,
     DeleteTaskInteractor,
-    GetUserSettingsInteractor,
+    GetUserInteractor,
     ListTaskInteractor,
     LoginUserInteractor,
     RegisterUserInteractor,
@@ -131,7 +131,7 @@ class AppProvider(Provider):
         return KafkaUserTaskActivityPublisher(broker=broker, topic=config.kafka.user_task_activity_topic)
 
     register_user = provide(RegisterUserInteractor, scope=Scope.REQUEST)
-    get_user_settings = provide(GetUserSettingsInteractor, scope=Scope.REQUEST)
+    get_user = provide(GetUserInteractor, scope=Scope.REQUEST)
     update_user_settings = provide(UpdateUserSettingsInteractor, scope=Scope.REQUEST)
     login_user = provide(LoginUserInteractor, scope=Scope.REQUEST)
     create_task = provide(CreateTaskInteractor, scope=Scope.REQUEST)

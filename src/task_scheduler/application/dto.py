@@ -27,6 +27,13 @@ class UserSettingsData:
 
 
 @dataclass(frozen=True)
+class UserData:
+    login: str
+    email: str
+    settings: UserSettingsData
+
+
+@dataclass(frozen=True)
 class UserSettingsUpdateData:
     user_id: UUID
     generate_report: bool | None = None

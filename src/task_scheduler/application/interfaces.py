@@ -33,7 +33,7 @@ class DBSession(Protocol):
 
 
 class UserGateway(Protocol):
-    async def get_by_id(self, user_id: str) -> User | None:
+    async def get_by_id(self, user_id: UUID) -> User | None:
         pass
 
     async def get_by_login(self, login: str) -> User | None:

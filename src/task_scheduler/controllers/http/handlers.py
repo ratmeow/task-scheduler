@@ -17,7 +17,7 @@ from task_scheduler.application.dto import (
 from task_scheduler.application.interactors import (
     CreateTaskInteractor,
     DeleteTaskInteractor,
-    GetUserSettingsInteractor,
+    GetUserInteractor,
     ListTaskInteractor,
     LoginUserInteractor,
     RegisterUserInteractor,
@@ -33,6 +33,7 @@ from task_scheduler.controllers.http.schemas import (
     TaskUpdateRequest,
     UserLoginRequest,
     UserRegisterRequest,
+    UserResponse,
     UserSettingsResponse,
     UserSettingsUpdateRequest,
 )
@@ -126,16 +127,23 @@ async def refresh(
     cookie_manager.set_tokens(response=response, access_token=access_token, refresh_token=new_refresh_token)
 
 
-@router.get("/user/settings", response_model=UserSettingsResponse)
+@router.get("/user", response_model=UserResponse)
 @inject
-async def user_settings_get(
-    use_case: FromDishka[GetUserSettingsInteractor],
+async def user_get(
+    use_case: FromDishka[GetUserInteractor],
     idp: FromDishka[IdentityProvider],
     access_token: AccessToken,
-) -> UserSettingsResponse:
-    user_id = idp.validate_access_token(token=access_token)
-    settings = await use_case(user_id=UUID(user_id))
-    return UserSettingsResponse(generate_report=settings.generate_report, report_time=settings.report_time)
+) -> UserResponse:
+    user_id = UUID(idp.validate_access_token(token=access_token))
+    user = await use_case(user_id=user_id)
+    return UserResponse(
+        login=user.login,
+        email=user.email,
+        settings=UserSettingsResponse(
+            generate_report=user.settings.generate_report,
+            report_time=user.settings.report_time,
+        ),
+    )
 
 
 @router.patch("/user/settings", response_model=UserSettingsResponse)

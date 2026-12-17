@@ -39,7 +39,7 @@ class PgUserGateway:
         user = result.scalar_one_or_none()
         return user
 
-    async def get_by_id(self, user_id: str) -> User | None:
+    async def get_by_id(self, user_id: UUID) -> User | None:
         user = await self.db_session.get(User, user_id)
         return user
 

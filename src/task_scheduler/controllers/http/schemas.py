@@ -27,6 +27,12 @@ class UserSettingsResponse(BaseModel):
     report_time: time
 
 
+class UserResponse(BaseModel):
+    login: str
+    email: str
+    settings: UserSettingsResponse
+
+
 class TaskCreateRequest(BaseModel):
     name: str
     description: str | None
