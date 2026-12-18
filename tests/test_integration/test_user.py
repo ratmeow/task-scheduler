@@ -3,7 +3,6 @@ from datetime import time
 from uuid import uuid4
 
 import pytest
-import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -34,16 +33,6 @@ from task_scheduler.infrastructure.hasher import BcryptHasher
 
 
 @pytest.fixture
-def register_user(pg_session: AsyncSession) -> RegisterUserInteractor:
-    return RegisterUserInteractor(
-        user_gateway=PgUserGateway(pg_session),
-        settings_gateway=PgUserSettingsGateway(pg_session),
-        hasher=BcryptHasher(),
-        db_session=pg_session,
-    )
-
-
-@pytest.fixture
 def login_user(pg_session: AsyncSession) -> LoginUserInteractor:
     return LoginUserInteractor(user_gateway=PgUserGateway(pg_session), hasher=BcryptHasher())
 
@@ -56,16 +45,6 @@ def get_user(pg_session: AsyncSession) -> GetUserInteractor:
 @pytest.fixture
 def update_user_settings(pg_session: AsyncSession) -> UpdateUserSettingsInteractor:
     return UpdateUserSettingsInteractor(settings_gateway=PgUserSettingsGateway(pg_session), db_session=pg_session)
-
-
-@pytest.fixture
-def registration_data() -> UserRegisterData:
-    return UserRegisterData(email="alice@example.com", login="alice", password="Strong123!")
-
-
-@pytest_asyncio.fixture
-async def registered_user(register_user: RegisterUserInteractor, registration_data: UserRegisterData) -> User:
-    return await register_user(registration_data)
 
 
 class TestRegisterUser:

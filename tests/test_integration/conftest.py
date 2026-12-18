@@ -6,8 +6,25 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import registry
 
+from task_scheduler.application.dto import UserRegisterData
+from task_scheduler.application.interactors import (
+    CollectUserActivityInteractor,
+    CreateTaskInteractor,
+    DeleteTaskInteractor,
+    ListTaskInteractor,
+    RegisterUserInteractor,
+    UpdateTaskInteractor,
+)
 from task_scheduler.config import Config
+from task_scheduler.domain.entities import User
+from task_scheduler.infrastructure.database.gateway import (
+    PgTaskEventGateway,
+    PgTaskGateway,
+    PgUserGateway,
+    PgUserSettingsGateway,
+)
 from task_scheduler.infrastructure.database.orm import create_mapper_registry
+from task_scheduler.infrastructure.hasher import BcryptHasher
 from task_scheduler.infrastructure.idp.provider import IdentityProvider
 from task_scheduler.infrastructure.idp.redis_storage import RedisTokenStorage
 
@@ -44,6 +61,61 @@ async def session_maker_pg(
 async def pg_session(session_maker_pg: async_sessionmaker[AsyncSession]) -> AsyncIterable[AsyncSession]:
     async with session_maker_pg() as session:
         yield session
+
+
+@pytest.fixture
+def register_user(pg_session: AsyncSession) -> RegisterUserInteractor:
+    return RegisterUserInteractor(
+        user_gateway=PgUserGateway(pg_session),
+        settings_gateway=PgUserSettingsGateway(pg_session),
+        hasher=BcryptHasher(),
+        db_session=pg_session,
+    )
+
+
+@pytest.fixture
+def registration_data() -> UserRegisterData:
+    return UserRegisterData(email="alice@example.com", login="alice", password="Strong123!")
+
+
+@pytest_asyncio.fixture
+async def registered_user(register_user: RegisterUserInteractor, registration_data: UserRegisterData) -> User:
+    return await register_user(registration_data)
+
+
+@pytest.fixture
+def create_task(pg_session: AsyncSession) -> CreateTaskInteractor:
+    return CreateTaskInteractor(PgTaskGateway(pg_session), PgTaskEventGateway(pg_session), pg_session)
+
+
+@pytest.fixture
+def update_task(pg_session: AsyncSession) -> UpdateTaskInteractor:
+    return UpdateTaskInteractor(PgTaskGateway(pg_session), PgTaskEventGateway(pg_session), pg_session)
+
+
+@pytest.fixture
+def delete_task(pg_session: AsyncSession) -> DeleteTaskInteractor:
+    return DeleteTaskInteractor(PgTaskGateway(pg_session), PgTaskEventGateway(pg_session), pg_session)
+
+
+@pytest_asyncio.fixture
+async def pg_read_session(session_maker_pg: async_sessionmaker[AsyncSession]) -> AsyncIterable[AsyncSession]:
+    async with session_maker_pg() as session:
+        yield session
+
+
+@pytest.fixture
+def list_tasks(pg_read_session: AsyncSession) -> ListTaskInteractor:
+    return ListTaskInteractor(PgTaskGateway(pg_read_session), pg_read_session)
+
+
+@pytest.fixture
+def collect_user_activity(pg_read_session: AsyncSession) -> CollectUserActivityInteractor:
+    return CollectUserActivityInteractor(
+        settings_gateway=PgUserSettingsGateway(pg_read_session),
+        task_event_gateway=PgTaskEventGateway(pg_read_session),
+        task_gateway=PgTaskGateway(pg_read_session),
+    )
 
 
 @pytest_asyncio.fixture
