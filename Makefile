@@ -6,7 +6,7 @@
 TEST_ARGS ?= --asyncio-mode=auto tests/
 
 test-infra-up:
-	docker compose -f compose.test.yaml --env-file test.env up -d --wait test-postgres test-redis
+	docker compose -f compose.test.yaml --env-file test.env up -d --wait test-postgres test-redis test-rabbitmq
 
 test-infra-down:
 	docker compose -f compose.test.yaml --env-file test.env down
