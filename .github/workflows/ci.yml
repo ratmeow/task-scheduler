@@ -36,3 +36,38 @@ jobs:
 
       - name: Run tests
         run: make test-docker
+
+  test-summarizator:
+    name: Summarizator tests
+    needs: [lint]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install summarizator dependencies
+        working-directory: summarizator
+        run: |
+          python -m pip install poetry==2.3.1
+          poetry install --with test --no-interaction
+
+      - name: Start Kafka
+        run: docker compose -f compose.test.yaml --env-file test.env up -d --wait --wait-timeout 90 test-kafka
+
+      - name: Run summarizator tests
+        working-directory: summarizator
+        run: |
+          set -a
+          source ../test.env
+          set +a
+          poetry run pytest tests/
+
+      - name: Stop Kafka
+        if: always()
+        run: docker compose -f compose.test.yaml --env-file test.env down
