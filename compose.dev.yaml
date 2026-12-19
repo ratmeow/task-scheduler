@@ -113,7 +113,9 @@ services:
   dev-worker:
     build: *dev-python-build
     command: ["python", "-c", "from task_scheduler.main import create_async_worker; create_async_worker()"]
-    environment: *dev-python-environment
+    environment:
+      <<: *dev-python-environment
+      CELERY_WORKER_CONCURRENCY: "${CELERY_WORKER_CONCURRENCY:-4}"
     depends_on:
       dev-rabbitmq:
         condition: service_healthy

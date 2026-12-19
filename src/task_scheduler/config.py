@@ -43,6 +43,10 @@ class RabbitMQConfig(BaseModel):
         return f"amqp://{self.user}:{self.password.get_secret_value()}@{self.host}:{self.port}/{self.vhost}"
 
 
+class CeleryWorkerConfig(BaseModel):
+    concurrency: int = Field(default=4, ge=1, validation_alias="CELERY_WORKER_CONCURRENCY")
+
+
 class KafkaConfig(BaseModel):
     bootstrap_servers: str = Field(default="localhost:9092", validation_alias="KAFKA_BOOTSTRAP_SERVERS")
     user_task_activity_topic: str = Field(
@@ -63,6 +67,7 @@ class Config(BaseModel):
     postgres: PostgresConfig = Field(default_factory=lambda: PostgresConfig(**environ))
     redis: RedisConfig = Field(default_factory=lambda: RedisConfig(**environ))
     rabbitmq: RabbitMQConfig = Field(default_factory=lambda: RabbitMQConfig(**environ))
+    celery: CeleryWorkerConfig = Field(default_factory=lambda: CeleryWorkerConfig(**environ))
     kafka: KafkaConfig = Field(default_factory=lambda: KafkaConfig(**environ))
     auth: AuthConfig = Field(default_factory=lambda: AuthConfig(**environ))
     email: EmailClientConfig = Field(default_factory=lambda: EmailClientConfig(**environ))

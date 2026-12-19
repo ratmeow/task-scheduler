@@ -101,11 +101,11 @@ def create_async_worker() -> Celery:
     app.register_task(CollectUserActivityTask())
     app.register_task(SendEmailTask())
 
-    app.worker_main(
+    app.start(
         [
             "worker",
             "--pool=prefork",
-            "--concurrency=4",
+            f"--concurrency={config.celery.concurrency}",
             "--loglevel=INFO",
         ]
     )
