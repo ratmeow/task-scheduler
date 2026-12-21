@@ -5,7 +5,7 @@ from celery.signals import (
     worker_process_init,
     worker_process_shutdown,
 )
-from dishka import make_async_container
+from dishka import Provider, make_async_container
 from dishka.integrations.fastapi import setup_dishka
 from fastapi import FastAPI
 from faststream import FastStream
@@ -25,14 +25,15 @@ from task_scheduler.infrastructure.messaging.schemas import GeneratedReport
 from task_scheduler.ioc import AppProvider
 
 
-def create_app() -> FastAPI:
-    config = Config()
+def create_fastapi_app(config: Config | None = None, provider: Provider | None = None) -> FastAPI:
+    config = Config() if config is None else config
+    provider = AppProvider() if provider is None else provider
 
     app = FastAPI()
     app.include_router(router)
     register_exception_handlers(app=app)
 
-    container = make_async_container(AppProvider(), context={Config: config})
+    container = make_async_container(provider, context={Config: config})
     setup_dishka(container=container, app=app)
     return app
 
