@@ -124,15 +124,10 @@ services:
 
   dev-beat:
     build: *dev-python-build
-    command: ["python", "-c", "from task_scheduler.main import create_beat; create_beat('/var/lib/celery/celerybeat-schedule')"]
+    working_dir: /var/lib/celery
+    command: ["python", "-c", "from task_scheduler.main import create_beat; create_beat()"]
     scale: 1
-    environment:
-      RABBITMQ_HOST: dev-rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: "${RABBITMQ_USER}"
-      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
-      RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
-      USER_ACTIVITIES_QUEUE: "${USER_ACTIVITIES_QUEUE:-user-activities}"
+    environment: *dev-python-environment
     depends_on:
       dev-rabbitmq:
         condition: service_healthy
@@ -157,15 +152,9 @@ services:
     build: *dev-python-build
     command: ["faststream", "run", "task_scheduler.main:create_faststream_report_app", "--factory"]
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: dev-kafka:19092
+      <<: *dev-python-environment
       KAFKA_GENERATED_REPORTS_TOPIC: "${KAFKA_GENERATED_REPORTS_TOPIC:-generated-reports}"
       KAFKA_REPORT_EMAIL_GROUP_ID: "${KAFKA_REPORT_EMAIL_GROUP_ID:-report-email}"
-      RABBITMQ_HOST: dev-rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: "${RABBITMQ_USER}"
-      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
-      RABBITMQ_VHOST: "${RABBITMQ_VHOST}"
-      EMAIL_QUEUE: "${EMAIL_QUEUE:-emails}"
     depends_on:
       dev-kafka:
         condition: service_healthy
