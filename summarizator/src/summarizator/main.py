@@ -17,5 +17,5 @@ def create_app(config: Config | None = None, provider: Provider | None = None) -
 
     app = FastStream(broker)
     container = make_async_container(provider, context={Config: config})
-    setup_dishka(container, app=app, finalize_container=True)
+    setup_dishka(container, app=app, auto_inject=True, finalize_container=True)
     return app
