@@ -112,7 +112,7 @@ services:
 
   dev-worker:
     build: *dev-python-build
-    command: ["python", "-c", "from task_scheduler.main import create_async_worker; create_async_worker()"]
+    command: ["python", "-c", "from task_scheduler.main import run_async_worker; run_async_worker()"]
     environment:
       <<: *dev-python-environment
       CELERY_WORKER_CONCURRENCY: "${CELERY_WORKER_CONCURRENCY:-4}"
@@ -125,7 +125,7 @@ services:
   dev-beat:
     build: *dev-python-build
     working_dir: /var/lib/celery
-    command: ["python", "-c", "from task_scheduler.main import create_beat; create_beat()"]
+    command: ["python", "-c", "from task_scheduler.main import run_beat; run_beat()"]
     scale: 1
     environment: *dev-python-environment
     depends_on:

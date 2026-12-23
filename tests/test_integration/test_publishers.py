@@ -8,8 +8,8 @@ from kombu import Connection, Queue
 from kombu.message import Message
 
 from task_scheduler.config import Config, RabbitMQConfig
-from task_scheduler.controllers.worker.scheduler import create_scheduler_app
 from task_scheduler.infrastructure.messaging.email_publisher import CeleryEmailPublisher, create_email_celery
+from task_scheduler.main import create_scheduler_app
 
 
 @pytest.fixture
@@ -43,8 +43,8 @@ def email_publisher(rabbitmq_config: RabbitMQConfig) -> Iterator[CeleryEmailPubl
 
 
 @pytest.fixture
-def scheduler(rabbitmq_config: RabbitMQConfig) -> Iterator[Scheduler]:
-    with create_scheduler_app(rabbitmq_config) as app:
+def scheduler(config: Config, rabbitmq_config: RabbitMQConfig) -> Iterator[Scheduler]:
+    with create_scheduler_app(config.model_copy(update={"rabbitmq": rabbitmq_config})) as app:
         scheduler = Scheduler(app=app)
         try:
             yield scheduler

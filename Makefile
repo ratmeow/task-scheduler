@@ -36,7 +36,7 @@ start-app:
 	export $$(cat dev.env | xargs) && alembic upgrade head && uvicorn task_scheduler.main:create_fastapi_app --host "0.0.0.0" --port 8080
 
 start-worker:
-	export $$(cat dev.env | xargs) && python -c 'from task_scheduler.main import create_async_worker; create_async_worker()'
+	export $$(cat dev.env | xargs) && python -c 'from task_scheduler.main import run_async_worker; run_async_worker()'
 
 start-summarizator:
 	export $$(cat dev.env | xargs) && poetry -C summarizator run faststream run summarizator.main:create_app --factory
